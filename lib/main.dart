@@ -2,7 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:restaurantmanager/screen/adminhome_screen.dart';
 import 'package:restaurantmanager/screen/login_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MyHttpOverrides extends HttpOverrides {
   @override
@@ -17,29 +19,49 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = MyHttpOverrides();
   await dotenv.load(fileName: ".env");
-  runApp(const MyApp());
+
+  // 🔐 Kiểm tra token để quyết định màn hình khởi đầu
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString('token');
+  final Widget startScreen =
+  (token != null && token.isNotEmpty) ? const AdminHomeScreen() : const LoginScreen();
+
+  runApp(MyApp(startScreen: startScreen));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final Widget startScreen;
+  const MyApp({super.key, required this.startScreen});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: "Hutech Restaurant",
-      theme: ThemeData(primarySwatch: Colors.orange),
-      home: const LoginScreen(),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Colors.orange,
+      ),
 
-      // 👇 THÊM PHẦN NÀY ĐỂ FIX LỖI
+      // ✅ Trang khởi đầu tùy theo token
+      home: startScreen,
+
+      // ✅ Đăng ký các route
+      routes: {
+        '/login': (context) => const LoginScreen(),
+        '/admin': (context) => const AdminHomeScreen(),
+        // sau này bạn có thể thêm: '/customer': (context) => const CustomerListScreen(),
+      },
+
+      // ✅ Hỗ trợ ngôn ngữ
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [
-        Locale('vi', 'VN'), // hỗ trợ tiếng Việt
-        Locale('en', 'US'), // hỗ trợ tiếng Anh
+        Locale('vi', 'VN'),
+        Locale('en', 'US'),
       ],
     );
   }

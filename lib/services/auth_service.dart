@@ -12,8 +12,16 @@ class AuthService {
   // ---------------- LOGIN ----------------
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
+      final fullUrl = '$apiUrl/Login';
+      print("🟧 [LOGIN] Bắt đầu đăng nhập...");
+      print("🔗 API URL: $fullUrl");
+      print("📤 Request body: ${jsonEncode({
+        "Email": email,
+        "Password": password,
+      })}");
+
       final response = await http.post(
-        Uri.parse('$apiUrl/Login'),
+        Uri.parse(fullUrl),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "Email": email,
@@ -21,27 +29,44 @@ class AuthService {
         }),
       );
 
+      print("✅ [LOGIN] STATUS CODE: ${response.statusCode}");
+      print("💬 [LOGIN] RESPONSE BODY: ${response.body}");
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        bool isSuccess = data['isSuccess'];
+        bool isSuccess = data['isSuccess'] ?? false;
+
         if (!isSuccess) {
+          print("⚠️ [LOGIN] Đăng nhập thất bại: ${data['message']}");
           return {"success": false, "message": data['message']};
         }
 
+        // ✅ Nếu thành công, lấy token
         String token = data['token'];
+        print("🔑 [LOGIN] Token nhận được: $token");
+
+        // ✅ Giải mã token
         Map<String, dynamic> decodedToken = JwtDecoder.decode(token);
+        print("📦 [LOGIN] Token giải mã: $decodedToken");
 
-        final userId = decodedToken['userId'] ?? '';
-        final role = decodedToken['role'] ?? '';
-        final userName = decodedToken['userName'] ?? '';
-        final email = decodedToken['email'] ?? '';
+        // ✅ Đọc thông tin user từ token
+        // ✅ Đọc đúng các key claim từ token do .NET phát hành
+        final userId = decodedToken['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ?? '';
+        final role = decodedToken['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? '';
+        final userName = decodedToken['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ?? '';
+        final emailFromToken = decodedToken['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ?? '';
 
+        print("👤 [LOGIN] userId=$userId | role=$role | userName=$userName | email=$emailFromToken");
+
+        // ✅ Lưu dữ liệu vào SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('jwt_token', token);
         await prefs.setString('user_id', userId);
         await prefs.setString('role', role);
         await prefs.setString('user_name', userName);
-        await prefs.setString('email', email);
+        await prefs.setString('email', emailFromToken);
+
+        print("💾 [LOGIN] Lưu thông tin người dùng thành công vào SharedPreferences");
 
         return {
           "success": true,
@@ -50,15 +75,17 @@ class AuthService {
           "userId": userId,
           "role": role,
           "userName": userName,
-          "email": email,
+          "email": emailFromToken,
         };
       } else {
+        print("❌ [LOGIN] Lỗi HTTP ${response.statusCode}: ${response.reasonPhrase}");
         return {
           "success": false,
           "message": "Failed to login: ${response.statusCode}"
         };
       }
     } catch (e) {
+      print("🚨 [LOGIN] Network/Decode error: $e");
       return {"success": false, "message": "Network error: $e"};
     }
   }
@@ -79,6 +106,7 @@ class AuthService {
     File? imageFile,
   }) async {
     final url = Uri.parse('$apiUrl/Register');
+    print("🟩 [REGISTER] Gửi yêu cầu đăng ký tới: $url");
 
     try {
       var request = http.MultipartRequest('POST', url);
@@ -104,16 +132,14 @@ class AuthService {
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
-      print("🔹 Status Code: ${response.statusCode}");
-      print("🔹 Response Body: ${response.body}");
+      print("✅ [REGISTER] STATUS CODE: ${response.statusCode}");
+      print("💬 [REGISTER] RESPONSE BODY: ${response.body}");
 
       dynamic parsedBody;
-
-      // ✅ Kiểm tra phản hồi có phải JSON không
       try {
         parsedBody = jsonDecode(response.body);
       } catch (_) {
-        parsedBody = {"message": response.body}; // fallback nếu không phải JSON
+        parsedBody = {"message": response.body};
       }
 
       return {
@@ -122,6 +148,7 @@ class AuthService {
         "success": response.statusCode == 200,
       };
     } catch (e) {
+      print("🚨 [REGISTER] Lỗi mạng hoặc xử lý form: $e");
       return {
         "statusCode": 500,
         "success": false,
@@ -138,7 +165,7 @@ class AuthService {
 
     final decoded = JwtDecoder.decode(token);
     final userId = decoded['userId'];
-    print("👤 UserId lấy từ token: $userId");
+    print("👤 [USER INFO] UserId lấy từ token: $userId");
     return userId;
   }
 }
