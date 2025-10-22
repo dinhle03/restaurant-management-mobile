@@ -51,12 +51,12 @@ class AuthService {
 
         // ✅ Đọc thông tin user từ token
         // ✅ Đọc đúng các key claim từ token do .NET phát hành
-        final userId = decodedToken['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ?? '';
-        final role = decodedToken['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? '';
-        final userName = decodedToken['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ?? '';
-        final emailFromToken = decodedToken['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ?? '';
+        final userId = decodedToken['userId'] ?? '';
+        final role = decodedToken['role'] ?? '';
+        final userName = decodedToken['userName'] ?? '';
+        final email = decodedToken['email'] ?? '';
 
-        print("👤 [LOGIN] userId=$userId | role=$role | userName=$userName | email=$emailFromToken");
+        print("👤 [LOGIN] userId=$userId | role=$role | userName=$userName | email=$email");
 
         // ✅ Lưu dữ liệu vào SharedPreferences
         final prefs = await SharedPreferences.getInstance();
@@ -64,7 +64,7 @@ class AuthService {
         await prefs.setString('user_id', userId);
         await prefs.setString('role', role);
         await prefs.setString('user_name', userName);
-        await prefs.setString('email', emailFromToken);
+        await prefs.setString('email', email);
 
         print("💾 [LOGIN] Lưu thông tin người dùng thành công vào SharedPreferences");
 
@@ -75,7 +75,7 @@ class AuthService {
           "userId": userId,
           "role": role,
           "userName": userName,
-          "email": emailFromToken,
+          "email": email,
         };
       } else {
         print("❌ [LOGIN] Lỗi HTTP ${response.statusCode}: ${response.reasonPhrase}");

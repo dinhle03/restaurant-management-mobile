@@ -12,13 +12,16 @@ class CustomerListScreen extends StatefulWidget {
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
-  List<dynamic> _customers = [];
+
+  List<Map<String, dynamic>> _customers = [];
   bool _isLoading = false;
 
-  // 🔧 URL API
-  final String apiUrl = "http://10.0.2.2:5231/api/CustomerApi/GetAllCustomer";
+  // API URL
+  final String apiUrl = "http://10.0.2.2:7132/api/CustomerApi/GetAllCustomer";
+  final String deleteUrl =
+      "http://10.0.2.2:7132/api/CustomerApi/DeleteCustomer";
 
-  // 🔹 Phân trang FE
+  // Phân trang FE
   int _page = 1;
   final int _pageSize = 8;
 
@@ -33,29 +36,57 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('token') ?? '';
+
       final uri = Uri.parse(
         "$apiUrl${(search != null && search.isNotEmpty) ? '?search=$search' : ''}",
       );
+
+      // 🧭 Debug console
+      print("📡 Gọi API: $uri");
 
       final response = await http.get(
         uri,
         headers: {'Authorization': 'Bearer $token'},
       );
 
+      print("📦 Status Code: ${response.statusCode}");
+      print("🔹 Response Body: ${response.body}");
+
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data is List) {
-          setState(() => _customers = data);
-        } else if (data['data'] != null) {
-          setState(() => _customers = data['data']);
-        } else {
-          setState(() => _customers = []);
+        final body = jsonDecode(response.body);
+        List<Map<String, dynamic>> list = [];
+
+        if (body is List) {
+          list = body
+              .whereType<Map>()
+              .map<Map<String, dynamic>>(
+                  (e) => Map<String, dynamic>.from(e))
+              .toList();
+        } else if (body is Map<String, dynamic>) {
+          final raw = body['data'] ??
+              body['customers'] ??
+              body['items'] ??
+              body['result']?['data'] ??
+              [];
+          list = (raw as List)
+              .whereType<Map>()
+              .map<Map<String, dynamic>>(
+                  (e) => Map<String, dynamic>.from(e))
+              .toList();
         }
+
+        setState(() {
+          _customers = list;
+          _page = 1;
+        });
       } else {
         _showSnack("Không thể tải dữ liệu (${response.statusCode})");
+        setState(() => _customers = []);
       }
     } catch (e) {
+      print("❌ Lỗi khi tải dữ liệu: $e");
       _showSnack("Lỗi tải dữ liệu: $e");
+      setState(() => _customers = []);
     } finally {
       setState(() => _isLoading = false);
     }
@@ -64,34 +95,43 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   void _showSnack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
-  Future<void> _deleteCustomer(String userId, String name) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token') ?? '';
-    final uri =
-    Uri.parse("http://10.0.2.2:5231/api/CustomerApi/DeleteCustomer?userId=$userId");
+  Future<void> _deleteCustomer(String name) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      final uri = Uri.parse("$deleteUrl?name=$name");
 
-    final res = await http.delete(uri, headers: {'Authorization': 'Bearer $token'});
-    if (res.statusCode == 200) {
-      setState(() {
-        _customers.removeWhere(
-                (u) => (u['id']?.toString() ?? u['userId']?.toString()) == userId);
-      });
-      _showSnack("Đã xóa khách hàng $name");
-    } else {
-      _showSnack("Xóa thất bại: ${res.body}");
+      final res =
+      await http.delete(uri, headers: {'Authorization': 'Bearer $token'});
+
+      if (res.statusCode == 200) {
+        setState(() {
+          _customers.removeWhere((u) => u['name'] == name);
+        });
+        _showSnack("Đã xóa khách hàng $name");
+      } else {
+        _showSnack("Xóa thất bại: ${res.body}");
+      }
+    } catch (e) {
+      _showSnack("Lỗi xóa: $e");
     }
   }
 
-  Future<void> _confirmDelete(String id, String name) async {
+  Future<bool> _askConfirmDelete(String name) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text("Xác nhận xóa"),
         content: Text("Bạn có chắc muốn xóa khách hàng '$name'?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Hủy")),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Hủy"),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text("Xóa"),
           ),
@@ -99,7 +139,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
     ) ??
         false;
-    if (ok) _deleteCustomer(id, name);
+    return ok;
   }
 
   void _showDetail(Map<String, dynamic> user) {
@@ -108,12 +148,18 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       builder: (_) => AlertDialog(
         title: const Text("Chi tiết khách hàng"),
         content: Text(
-          "Tên: ${user['fullName'] ?? 'Không rõ'}\n"
+          "Tên: ${user['name'] ?? 'Không rõ'}\n"
               "Email: ${user['email'] ?? 'Không có'}\n"
-              "SĐT: ${user['phoneNumber'] ?? 'Không có'}",
+              "SĐT: ${user['phoneNumber'] ?? 'Không có'}\n"
+              "Giới tính: ${user['gender'] == true ? 'Nam' : 'Nữ'}\n"
+              "Ngày sinh: ${user['dateOfBirth'] ?? 'Không rõ'}\n"
+              "Hạng: ${user['rankName'] ?? 'Chưa có'}",
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Đóng"))
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Đóng"),
+          ),
         ],
       ),
     );
@@ -124,9 +170,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text("Cập nhật khách hàng"),
-        content: Text("Chức năng cập nhật thông tin cho '${user['fullName']}' (chưa triển khai)."),
+        content: Text(
+            "Chức năng cập nhật thông tin cho '${user['name'] ?? 'N/A'}' (chưa triển khai)."),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Đóng")),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Đóng"),
+          ),
         ],
       ),
     );
@@ -135,10 +185,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   List<Map<String, dynamic>> get _pagedCustomers {
     final start = (_page - 1) * _pageSize;
     final end = (_page * _pageSize).clamp(0, _customers.length);
+    if (start >= end) return [];
     return _customers.sublist(start, end);
   }
 
-  int get _totalPages => (_customers.length / _pageSize).ceil().clamp(1, 999999);
+  int get _totalPages =>
+      (_customers.length / _pageSize).ceil().clamp(1, 999999);
 
   @override
   Widget build(BuildContext context) {
@@ -154,14 +206,24 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            tooltip: 'Đăng xuất',
+            onPressed: () async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove('token');
+              if (!context.mounted) return;
+              Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+            },
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Colors.orange,
         icon: const Icon(Icons.add),
         label: const Text("Thêm tài khoản"),
-        onPressed: () {
-          _showSnack("Tính năng thêm khách hàng (sẽ làm sau)");
-        },
+        onPressed: () => _showSnack("Tính năng thêm khách hàng (sẽ làm sau)"),
       ),
       body: Column(
         children: [
@@ -178,37 +240,50 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: Colors.orange),
                 ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Colors.orange, width: 2),
+                ),
               ),
               onSubmitted: (val) => _fetchCustomers(search: val),
             ),
           ),
+
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Colors.orange))
+                ? const Center(
+              child: CircularProgressIndicator(color: Colors.orange),
+            )
                 : _customers.isEmpty
                 ? const Center(child: Text("Không có dữ liệu khách hàng"))
                 : ListView.builder(
               itemCount: _pagedCustomers.length,
               itemBuilder: (_, i) {
-                final user = _pagedCustomers[i];
-                final id = user['id']?.toString() ?? user['userId']?.toString() ?? '';
-                final name = user['fullName'] ?? 'Không rõ';
-                final email = user['email'] ?? '';
+                final u = _pagedCustomers[i];
+                final name = (u['name'] ?? 'Không rõ').toString();
+                final email = (u['email'] ?? '').toString();
 
                 return GestureDetector(
-                  onLongPress: () => _showUpdate(user),
+                  onLongPress: () => _showUpdate(u),
                   child: Dismissible(
-                    key: Key(id),
+                    key: Key("user_$i"),
                     direction: DismissDirection.endToStart,
                     background: Container(
                       color: Colors.redAccent,
                       alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      child: const Icon(Icons.delete, color: Colors.white),
+                      padding:
+                      const EdgeInsets.symmetric(horizontal: 20),
+                      child:
+                      const Icon(Icons.delete, color: Colors.white),
                     ),
-                    confirmDismiss: (_) => _confirmDelete(id, name),
+                    confirmDismiss: (_) async {
+                      final ok = await _askConfirmDelete(name);
+                      if (ok) await _deleteCustomer(name);
+                      return ok;
+                    },
                     child: Card(
-                      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -217,14 +292,14 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                           backgroundColor: Colors.orange,
                           child: Icon(Icons.person, color: Colors.white),
                         ),
-                        title: Text(
-                          name,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
+                        title: Text(name,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold)),
                         subtitle: Text(email),
                         trailing: IconButton(
-                          icon: const Icon(Icons.info_outline, color: Colors.orange),
-                          onPressed: () => _showDetail(user),
+                          icon: const Icon(Icons.info_outline,
+                              color: Colors.orange),
+                          onPressed: () => _showDetail(u),
                         ),
                       ),
                     ),
@@ -233,6 +308,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               },
             ),
           ),
+
           if (_customers.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -244,8 +320,16 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   return ElevatedButton(
                     onPressed: () => setState(() => _page = pageNum),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: active ? Colors.orange : Colors.grey.shade200,
-                      foregroundColor: active ? Colors.white : Colors.black,
+                      backgroundColor:
+                      active ? Colors.orange : Colors.grey.shade200,
+                      foregroundColor:
+                      active ? Colors.white : Colors.black87,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: active ? 2 : 0,
                     ),
                     child: Text(pageNum.toString()),
                   );

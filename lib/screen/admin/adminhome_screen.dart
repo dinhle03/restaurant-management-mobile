@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
+import 'package:restaurantmanager/screen/employee/employee_list_screen.dart';
+import 'package:restaurantmanager/screen/menu_category/menu_category_list_screen.dart';
+import 'package:restaurantmanager/screen/food_size/food_size_list_screen.dart';
+import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart'; // ✅ Thêm import này
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -7,6 +13,7 @@ class AdminHomeScreen extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
+    await prefs.remove('jwt_token');
     if (!context.mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
   }
@@ -14,31 +21,56 @@ class AdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color mainColor = Colors.orange;
+
     final List<Map<String, dynamic>> adminItems = [
       {
         'title': 'Quản lý khách hàng',
         'icon': Icons.people_alt,
         'desc': 'Xem, thêm, sửa, xóa thông tin khách hàng',
+        'route': const CustomerListScreen(),
       },
       {
         'title': 'Quản lý nhân viên',
         'icon': Icons.person_outline,
         'desc': 'Theo dõi và quản lý tài khoản nhân viên',
+        'route': const EmployeeListScreen(),
+      },
+      {
+        'title': 'Quản lý loại món ăn',
+        'icon': Icons.fastfood,
+        'desc': 'Xem, thêm, sửa, xóa các loại món ăn trong hệ thống',
+        'route': const MenuCategoryListScreen(),
+      },
+      {
+        'title': 'Quản lý kích cỡ món ăn',
+        'icon': Icons.rice_bowl,
+        'desc': 'Thêm, chỉnh sửa hoặc xóa các kích cỡ (size) món ăn',
+        'route': const FoodSizeListScreen(),
       },
       {
         'title': 'Quản lý thực đơn',
         'icon': Icons.restaurant_menu,
         'desc': 'Thêm, chỉnh sửa món ăn, giá, loại món',
+        'route': const MenuListScreen(),
+      },
+      // ✅ MỤC MỚI — QUẢN LÝ KHO
+      {
+        'title': 'Quản lý kho',
+        'icon': Icons.inventory_2_outlined,
+        'desc': 'Xem và điều chỉnh số lượng món ăn trong kho',
+        'route': const InventoryListScreen(),
       },
       {
         'title': 'Báo cáo & thống kê',
         'icon': Icons.bar_chart,
         'desc': 'Xem thống kê doanh thu, lượt đặt món',
+        'route': null,
       },
       {
         'title': 'Cài đặt hệ thống',
         'icon': Icons.settings,
         'desc': 'Tùy chỉnh thông tin và cấu hình hệ thống',
+        'route': null,
       },
     ];
 
@@ -66,8 +98,20 @@ class AdminHomeScreen extends StatelessWidget {
           final item = adminItems[index];
           return GestureDetector(
             onTap: () {
-              // TODO: điều hướng sang màn hình tương ứng
-              // Ví dụ: Navigator.pushNamed(context, '/customerList');
+              if (item['route'] != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => item['route']),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Tính năng "${item['title']}" đang phát triển',
+                    ),
+                  ),
+                );
+              }
             },
             child: Card(
               elevation: 2,
@@ -90,7 +134,8 @@ class AdminHomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4.0),
                   child: Text(
                     item['desc'],
-                    style: const TextStyle(color: Colors.black54, fontSize: 13),
+                    style:
+                    const TextStyle(color: Colors.black54, fontSize: 13),
                   ),
                 ),
                 trailing:

@@ -1,0 +1,311 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:restaurantmanager/config/config_url.dart';
+
+class FoodSizeAddScreen extends StatefulWidget {
+  const FoodSizeAddScreen({super.key});
+
+  @override
+  State<FoodSizeAddScreen> createState() => _FoodSizeAddScreenState();
+}
+
+class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _foodNameCtrl = TextEditingController();
+  final _priceCtrl = TextEditingController();
+  final _sortOrderCtrl = TextEditingController();
+  final _menuSearchCtrl = TextEditingController();
+
+  List<Map<String, dynamic>> _menuList = [];
+  bool _isSearching = false;
+  bool _isSubmitting = false;
+  OverlayEntry? _overlayEntry;
+  int? _selectedMenuId;
+  String? _selectedMenuName;
+
+  final GlobalKey _menuFieldKey = GlobalKey();
+  late final String apiUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    apiUrl = "${Config_URL.baseApiUrl}/FoodSizeApi";
+    _menuSearchCtrl.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _menuSearchCtrl.removeListener(_onSearchChanged);
+    _menuSearchCtrl.dispose();
+    _overlayEntry?.remove();
+    super.dispose();
+  }
+
+  Future<String?> _getBearerToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('jwt_token');
+    if (raw == null) return null;
+    return raw.startsWith('Bearer ') ? raw : 'Bearer $raw';
+  }
+
+  void _onSearchChanged() {
+    final query = _menuSearchCtrl.text.trim();
+    if (query.isEmpty) {
+      _removeOverlay();
+      return;
+    }
+    _fetchMenu(query);
+  }
+
+  Future<void> _fetchMenu(String search) async {
+    setState(() => _isSearching = true);
+    try {
+      final token = await _getBearerToken();
+      if (token == null) return;
+      final uri = Uri.parse("${Config_URL.baseApiUrl}/MenuApi?search=$search");
+      final res = await http.get(uri, headers: {'Authorization': token});
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data is List) {
+          _menuList = List<Map<String, dynamic>>.from(data);
+          _showOverlay();
+        }
+      }
+    } catch (e) {
+      debugPrint("Lỗi fetch menu: $e");
+    } finally {
+      setState(() => _isSearching = false);
+    }
+  }
+
+  void _showOverlay() {
+    _removeOverlay();
+    final overlay = Overlay.of(context);
+    final box = _menuFieldKey.currentContext!.findRenderObject() as RenderBox;
+    final position = box.localToGlobal(Offset.zero);
+
+    _overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        left: position.dx,
+        top: position.dy + box.size.height + 4,
+        width: box.size.width,
+        child: Material(
+          elevation: 5,
+          borderRadius: BorderRadius.circular(10),
+          color: Colors.white,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            children: _menuList.map((menu) {
+              return ListTile(
+                dense: true,
+                leading: const Icon(Icons.fastfood, color: Colors.orange),
+                title: Text(menu['menuName'],
+                    style:
+                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                subtitle: Text(menu['menuCategoryName'] ?? '',
+                    style: const TextStyle(color: Colors.black54)),
+                onTap: () {
+                  setState(() {
+                    _selectedMenuId = menu['menuId'];
+                    _selectedMenuName = menu['menuName'];
+                    _menuSearchCtrl.text = _selectedMenuName!;
+                  });
+                  _removeOverlay();
+                  FocusScope.of(context).unfocus();
+                },
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_overlayEntry!);
+  }
+
+  void _removeOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  Future<void> _createSize() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedMenuId == null) {
+      _showSnack("Vui lòng chọn món ăn!");
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final token = await _getBearerToken();
+      if (token == null) return;
+
+      final model = {
+        "foodName": _foodNameCtrl.text.trim(),
+        "menuId": _selectedMenuId,
+        "price": double.parse(_priceCtrl.text.trim()),
+        "sortOrder": int.tryParse(_sortOrderCtrl.text.trim()) ?? 0,
+      };
+
+      final res = await http.post(
+        Uri.parse(apiUrl),
+        headers: {'Content-Type': 'application/json', 'Authorization': token},
+        body: jsonEncode(model),
+      );
+
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data["isSuccess"] == true) {
+        _showSnack("✅ Đã thêm kích cỡ '${_foodNameCtrl.text}' cho món '${_selectedMenuName ?? ''}'");
+        _foodNameCtrl.clear();
+        _priceCtrl.clear();
+        _sortOrderCtrl.clear();
+      } else {
+        _showSnack(data["message"] ?? "Thêm thất bại");
+      }
+    } catch (e) {
+      _showSnack("Lỗi: $e");
+    } finally {
+      setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showSnack(String msg) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  InputDecoration _inputStyle(String label, IconData icon, {Widget? suffix}) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: Colors.orange),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.orange, width: 2)),
+      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const mainColor = Colors.orange;
+
+    return GestureDetector(
+      onTap: _removeOverlay,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFFFBF5),
+        appBar: AppBar(
+          title: const Text(
+            "Thêm kích cỡ món ăn",
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: mainColor,
+          centerTitle: true,
+          elevation: 2,
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              children: [
+                const SizedBox(height: 20),
+                Icon(Icons.scale_rounded, size: 90, color: Colors.orange.shade300),
+                const SizedBox(height: 16),
+                Text(
+                  "Tạo kích cỡ mới cho món ăn",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.grey.shade800,
+                      fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 35),
+
+                // 🔎 Món ăn
+                TextFormField(
+                  key: _menuFieldKey,
+                  controller: _menuSearchCtrl,
+                  decoration: _inputStyle(
+                    "Chọn món ăn",
+                    Icons.restaurant_menu,
+                    suffix: _isSearching
+                        ? const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.orange)),
+                    )
+                        : const Icon(Icons.arrow_drop_down, color: Colors.orange),
+                  ),
+                  validator: (v) =>
+                  (v == null || v.isEmpty) ? "Vui lòng chọn món ăn" : null,
+                ),
+                const SizedBox(height: 20),
+
+                // 🔹 Kích cỡ
+                TextFormField(
+                  controller: _foodNameCtrl,
+                  decoration: _inputStyle("Tên kích cỡ (S, M, L...)", Icons.rice_bowl),
+                  validator: (v) =>
+                  (v == null || v.isEmpty) ? "Vui lòng nhập tên kích cỡ" : null,
+                ),
+                const SizedBox(height: 20),
+
+                // 🔹 Giá
+                TextFormField(
+                  controller: _priceCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: _inputStyle("Giá bán", Icons.attach_money),
+                  validator: (v) =>
+                  (v == null || v.isEmpty) ? "Vui lòng nhập giá bán" : null,
+                ),
+                const SizedBox(height: 20),
+
+                // 🔹 Thứ tự hiển thị
+                TextFormField(
+                  controller: _sortOrderCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: _inputStyle("Thứ tự hiển thị", Icons.sort),
+                  validator: (v) =>
+                  (v == null || v.isEmpty) ? "Vui lòng nhập thứ tự" : null,
+                ),
+                const SizedBox(height: 30),
+
+                // 🔹 Nút lưu
+                ElevatedButton.icon(
+                  onPressed: _isSubmitting ? null : _createSize,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2),
+                  )
+                      : const Icon(Icons.save, color: Colors.white),
+                  label: Text(
+                    _isSubmitting ? "Đang lưu..." : "Lưu kích cỡ",
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: mainColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    elevation: 3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
