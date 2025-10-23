@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:restaurantmanager/screen/register_screen.dart';
-import 'package:restaurantmanager/screen/sendotp_screen.dart';
-import '../utils/auth.dart';
-import '../utils/navigation_helper.dart';
+import 'package:restaurantmanager/screen/login_register/register_screen.dart';
+import 'package:restaurantmanager/screen/login_register/sendotp_screen.dart';
+
+import '../../utils/auth.dart';
+import '../../utils/navigation_helper.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

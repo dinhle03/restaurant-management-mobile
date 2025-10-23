@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -11,7 +12,8 @@ class InventoryAddScreen extends StatefulWidget {
   State<InventoryAddScreen> createState() => _InventoryAddScreenState();
 }
 
-class _InventoryAddScreenState extends State<InventoryAddScreen> {
+class _InventoryAddScreenState extends State<InventoryAddScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _unitCtrl = TextEditingController();
   final _quantityCtrl = TextEditingController();
@@ -21,16 +23,22 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
   bool _isSearching = false;
   bool _isSaving = false;
   OverlayEntry? _overlayEntry;
+  Timer? _debounce;
   int? _selectedFoodSizeId;
 
   final GlobalKey _foodFieldKey = GlobalKey();
   late final String apiUrl;
+  late AnimationController _animCtrl;
 
   @override
   void initState() {
     super.initState();
     apiUrl = "${Config_URL.baseApiUrl}/InventoryApi";
     _foodSearchCtrl.addListener(_onSearchChanged);
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
   }
 
   @override
@@ -40,6 +48,8 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
     _unitCtrl.dispose();
     _quantityCtrl.dispose();
     _overlayEntry?.remove();
+    _debounce?.cancel();
+    _animCtrl.dispose();
     super.dispose();
   }
 
@@ -51,35 +61,44 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
   }
 
   void _onSearchChanged() {
-    final query = _foodSearchCtrl.text.trim();
-    if (query.isEmpty) {
-      _removeOverlay();
-      return;
-    }
-    _fetchFood(query);
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      final query = _foodSearchCtrl.text.trim();
+      if (query.isEmpty) {
+        _removeOverlay();
+      } else {
+        _fetchFood(query);
+      }
+    });
   }
 
   Future<void> _fetchFood(String search) async {
     setState(() => _isSearching = true);
     try {
       final token = await _getBearerToken();
-      if (token == null) return;
+      if (token == null) {
+        _showSnack("Token không hợp lệ, vui lòng đăng nhập lại.");
+        return;
+      }
 
       final uri =
       Uri.parse("${Config_URL.baseApiUrl}/FoodSizeApi?search=$search");
+      debugPrint("📡 Gọi API: $uri");
       final res = await http.get(uri, headers: {'Authorization': token});
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data is List) {
-          _foodList = List<Map<String, dynamic>>.from(data);
+          setState(() => _foodList = List<Map<String, dynamic>>.from(data));
           _showOverlay();
         }
+      } else if (res.statusCode == 401) {
+        _showSnack("Phiên đăng nhập hết hạn (401)");
       } else {
-        _showSnack("Không thể tải dữ liệu (${res.statusCode})");
+        _showSnack("Lỗi tải dữ liệu (${res.statusCode})");
       }
     } catch (e) {
-      _showSnack("Lỗi: $e");
+      debugPrint("⚠️ Lỗi tải danh sách món ăn: $e");
     } finally {
       setState(() => _isSearching = false);
     }
@@ -88,6 +107,8 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
   void _showOverlay() {
     _removeOverlay();
     final overlay = Overlay.of(context);
+    if (overlay == null) return;
+
     final box = _foodFieldKey.currentContext!.findRenderObject() as RenderBox;
     final position = box.localToGlobal(Offset.zero);
 
@@ -96,42 +117,76 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
         left: position.dx,
         top: position.dy + box.size.height + 4,
         width: box.size.width,
-        child: Material(
-          elevation: 5,
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
-          child: ListView(
-            padding: EdgeInsets.zero,
-            shrinkWrap: true,
-            children: _foodList.map((food) {
-              final menuName = food['menuName'] ?? '';
-              final sizeName = food['foodName'] ?? '';
-              final foodSizeId = food['foodSizeId'];
-              return ListTile(
-                dense: true,
-                leading: const Icon(Icons.fastfood, color: Colors.orange),
-                title: Text("$menuName - $sizeName",
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text("Mã kích cỡ: $foodSizeId",
-                    style: const TextStyle(color: Colors.black54)),
-                onTap: () {
-                  setState(() {
-                    _foodSearchCtrl.text = "$menuName - $sizeName";
-                    _selectedFoodSizeId = foodSizeId;
-                  });
-                  _removeOverlay();
-                  FocusScope.of(context).unfocus();
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: _animCtrl, curve: Curves.easeInOut),
+          child: Material(
+            elevation: 6,
+            borderRadius: BorderRadius.circular(10),
+            color: Colors.white,
+            child: _foodList.isEmpty
+                ? const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text("Không tìm thấy món nào",
+                  textAlign: TextAlign.center,
+                  style:
+                  TextStyle(color: Colors.black54, fontSize: 14)),
+            )
+                : ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: _foodList.length,
+                itemBuilder: (context, index) {
+                  final food = _foodList[index];
+                  final menuName = food['menuName'] ?? '';
+                  final sizeName = food['foodName'] ?? '';
+                  final price = food['price']?.toString() ?? "0";
+                  final foodSizeId = food['foodSizeId'];
+
+                  return InkWell(
+                    onTap: () {
+                      // 🧠 Fix lỗi “Không tìm thấy món nào” sau khi chọn
+                      _foodSearchCtrl.removeListener(_onSearchChanged);
+                      setState(() {
+                        _foodSearchCtrl.text = "$menuName - $sizeName";
+                        _selectedFoodSizeId = foodSizeId;
+                      });
+                      _removeOverlay();
+                      FocusScope.of(context).unfocus();
+
+                      // Gắn lại listener sau một khoảng nhỏ
+                      Future.delayed(const Duration(milliseconds: 300), () {
+                        if (mounted) {
+                          _foodSearchCtrl.addListener(_onSearchChanged);
+                        }
+                      });
+                    },
+                    child: ListTile(
+                      leading: const Icon(Icons.fastfood,
+                          color: Colors.orange),
+                      title: Text(
+                        "$menuName - $sizeName",
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 15),
+                      ),
+                      subtitle: Text("Giá: ${price}đ",
+                          style: const TextStyle(
+                              color: Colors.black54, fontSize: 13)),
+                    ),
+                  );
                 },
-              );
-            }).toList(),
+              ),
+            ),
           ),
         ),
       ),
     );
     overlay.insert(_overlayEntry!);
+    _animCtrl.forward(from: 0);
   }
 
   void _removeOverlay() {
+    _animCtrl.reverse();
     _overlayEntry?.remove();
     _overlayEntry = null;
   }
@@ -154,6 +209,8 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
         "quantity": int.tryParse(_quantityCtrl.text.trim()) ?? 0,
       };
 
+      debugPrint("📤 Gửi model: $model");
+
       final res = await http.post(
         Uri.parse(apiUrl),
         headers: {
@@ -165,13 +222,13 @@ class _InventoryAddScreenState extends State<InventoryAddScreen> {
 
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data["isSuccess"] == true) {
-        _showSnack(data["message"] ?? "✅ Thêm tồn kho thành công!");
+        _showSnack("✅ ${data["message"] ?? "Thêm thành công!"}");
         Navigator.pop(context, true);
       } else {
-        _showSnack(data["message"] ?? "❌ Thêm thất bại");
+        _showSnack("❌ ${data["message"] ?? "Thêm thất bại!"}");
       }
     } catch (e) {
-      _showSnack("Lỗi: $e");
+      _showSnack("⚠️ Lỗi: $e");
     } finally {
       setState(() => _isSaving = false);
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -11,7 +12,8 @@ class FoodSizeAddScreen extends StatefulWidget {
   State<FoodSizeAddScreen> createState() => _FoodSizeAddScreenState();
 }
 
-class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
+class _FoodSizeAddScreenState extends State<FoodSizeAddScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _foodNameCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
@@ -22,24 +24,35 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
   bool _isSearching = false;
   bool _isSubmitting = false;
   OverlayEntry? _overlayEntry;
+  Timer? _debounce;
   int? _selectedMenuId;
   String? _selectedMenuName;
 
   final GlobalKey _menuFieldKey = GlobalKey();
   late final String apiUrl;
+  late AnimationController _animCtrl;
 
   @override
   void initState() {
     super.initState();
     apiUrl = "${Config_URL.baseApiUrl}/FoodSizeApi";
     _menuSearchCtrl.addListener(_onSearchChanged);
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
   }
 
   @override
   void dispose() {
     _menuSearchCtrl.removeListener(_onSearchChanged);
     _menuSearchCtrl.dispose();
+    _foodNameCtrl.dispose();
+    _priceCtrl.dispose();
+    _sortOrderCtrl.dispose();
     _overlayEntry?.remove();
+    _debounce?.cancel();
+    _animCtrl.dispose();
     super.dispose();
   }
 
@@ -51,12 +64,15 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
   }
 
   void _onSearchChanged() {
-    final query = _menuSearchCtrl.text.trim();
-    if (query.isEmpty) {
-      _removeOverlay();
-      return;
-    }
-    _fetchMenu(query);
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      final query = _menuSearchCtrl.text.trim();
+      if (query.isEmpty) {
+        _removeOverlay();
+      } else {
+        _fetchMenu(query);
+      }
+    });
   }
 
   Future<void> _fetchMenu(String search) async {
@@ -65,16 +81,17 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
       final token = await _getBearerToken();
       if (token == null) return;
       final uri = Uri.parse("${Config_URL.baseApiUrl}/MenuApi?search=$search");
+      debugPrint("📡 Gọi API: $uri");
       final res = await http.get(uri, headers: {'Authorization': token});
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data is List) {
-          _menuList = List<Map<String, dynamic>>.from(data);
+          setState(() => _menuList = List<Map<String, dynamic>>.from(data));
           _showOverlay();
         }
       }
     } catch (e) {
-      debugPrint("Lỗi fetch menu: $e");
+      debugPrint("⚠️ Lỗi fetch menu: $e");
     } finally {
       setState(() => _isSearching = false);
     }
@@ -83,6 +100,8 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
   void _showOverlay() {
     _removeOverlay();
     final overlay = Overlay.of(context);
+    if (overlay == null) return;
+
     final box = _menuFieldKey.currentContext!.findRenderObject() as RenderBox;
     final position = box.localToGlobal(Offset.zero);
 
@@ -91,41 +110,77 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
         left: position.dx,
         top: position.dy + box.size.height + 4,
         width: box.size.width,
-        child: Material(
-          elevation: 5,
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
-          child: ListView(
-            padding: EdgeInsets.zero,
-            shrinkWrap: true,
-            children: _menuList.map((menu) {
-              return ListTile(
-                dense: true,
-                leading: const Icon(Icons.fastfood, color: Colors.orange),
-                title: Text(menu['menuName'],
-                    style:
-                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                subtitle: Text(menu['menuCategoryName'] ?? '',
-                    style: const TextStyle(color: Colors.black54)),
-                onTap: () {
-                  setState(() {
-                    _selectedMenuId = menu['menuId'];
-                    _selectedMenuName = menu['menuName'];
-                    _menuSearchCtrl.text = _selectedMenuName!;
-                  });
-                  _removeOverlay();
-                  FocusScope.of(context).unfocus();
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: _animCtrl, curve: Curves.easeInOut),
+          child: Material(
+            elevation: 6,
+            borderRadius: BorderRadius.circular(10),
+            color: Colors.white,
+            child: _menuList.isEmpty
+                ? const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                "Không tìm thấy món nào",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.black54, fontSize: 14),
+              ),
+            )
+                : ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: _menuList.length,
+                itemBuilder: (context, index) {
+                  final menu = _menuList[index];
+                  final name = menu['menuName'] ?? '';
+                  final category = menu['menuCategoryName'] ?? '';
+
+                  return InkWell(
+                    onTap: () {
+                      // ✅ Ngắt listener để tránh gọi lại API khi gán text
+                      _menuSearchCtrl.removeListener(_onSearchChanged);
+                      setState(() {
+                        _selectedMenuId = menu['menuId'];
+                        _selectedMenuName = name;
+                        _menuSearchCtrl.text = name;
+                      });
+                      _removeOverlay();
+                      FocusScope.of(context).unfocus();
+
+                      // Gắn lại listener sau 300ms
+                      Future.delayed(const Duration(milliseconds: 300),
+                              () {
+                            if (mounted) {
+                              _menuSearchCtrl.addListener(_onSearchChanged);
+                            }
+                          });
+                    },
+                    child: ListTile(
+                      leading: const Icon(Icons.fastfood,
+                          color: Colors.orange),
+                      title: Text(
+                        name,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 15),
+                      ),
+                      subtitle: Text(category,
+                          style: const TextStyle(
+                              color: Colors.black54, fontSize: 13)),
+                    ),
+                  );
                 },
-              );
-            }).toList(),
+              ),
+            ),
           ),
         ),
       ),
     );
     overlay.insert(_overlayEntry!);
+    _animCtrl.forward(from: 0);
   }
 
   void _removeOverlay() {
+    _animCtrl.reverse();
     _overlayEntry?.remove();
     _overlayEntry = null;
   }
@@ -149,6 +204,8 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
         "sortOrder": int.tryParse(_sortOrderCtrl.text.trim()) ?? 0,
       };
 
+      debugPrint("📤 Gửi model: $model");
+
       final res = await http.post(
         Uri.parse(apiUrl),
         headers: {'Content-Type': 'application/json', 'Authorization': token},
@@ -157,7 +214,8 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
 
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data["isSuccess"] == true) {
-        _showSnack("✅ Đã thêm kích cỡ '${_foodNameCtrl.text}' cho món '${_selectedMenuName ?? ''}'");
+        _showSnack(
+            "✅ Đã thêm kích cỡ '${_foodNameCtrl.text}' cho món '${_selectedMenuName ?? ''}'");
         _foodNameCtrl.clear();
         _priceCtrl.clear();
         _sortOrderCtrl.clear();
@@ -185,7 +243,8 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Colors.orange, width: 2)),
-      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      contentPadding:
+      const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
     );
   }
 
@@ -213,7 +272,8 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
             child: ListView(
               children: [
                 const SizedBox(height: 20),
-                Icon(Icons.scale_rounded, size: 90, color: Colors.orange.shade300),
+                Icon(Icons.scale_rounded,
+                    size: 90, color: Colors.orange.shade300),
                 const SizedBox(height: 16),
                 Text(
                   "Tạo kích cỡ mới cho món ăn",
@@ -225,7 +285,7 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
                 ),
                 const SizedBox(height: 35),
 
-                // 🔎 Món ăn
+                // 🔍 Chọn món ăn (dropdown)
                 TextFormField(
                   key: _menuFieldKey,
                   controller: _menuSearchCtrl,
@@ -241,23 +301,26 @@ class _FoodSizeAddScreenState extends State<FoodSizeAddScreen> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.orange)),
                     )
-                        : const Icon(Icons.arrow_drop_down, color: Colors.orange),
+                        : const Icon(Icons.arrow_drop_down,
+                        color: Colors.orange),
                   ),
                   validator: (v) =>
                   (v == null || v.isEmpty) ? "Vui lòng chọn món ăn" : null,
                 ),
                 const SizedBox(height: 20),
 
-                // 🔹 Kích cỡ
+                // 🔹 Tên kích cỡ
                 TextFormField(
                   controller: _foodNameCtrl,
-                  decoration: _inputStyle("Tên kích cỡ (S, M, L...)", Icons.rice_bowl),
-                  validator: (v) =>
-                  (v == null || v.isEmpty) ? "Vui lòng nhập tên kích cỡ" : null,
+                  decoration:
+                  _inputStyle("Tên kích cỡ (S, M, L...)", Icons.rice_bowl),
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? "Vui lòng nhập tên kích cỡ"
+                      : null,
                 ),
                 const SizedBox(height: 20),
 
-                // 🔹 Giá
+                // 🔹 Giá bán
                 TextFormField(
                   controller: _priceCtrl,
                   keyboardType: TextInputType.number,

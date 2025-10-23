@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../screen/admin/adminhome_screen.dart';
-import '../screen/staffhome_screen.dart';
+import '../screen/login_register/staffhome_screen.dart';
 import '../widgets/user_main_scaffold.dart';
 
 class NavigationHelper {

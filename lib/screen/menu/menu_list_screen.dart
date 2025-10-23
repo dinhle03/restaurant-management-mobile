@@ -19,15 +19,14 @@ class _MenuListScreenState extends State<MenuListScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   List<MenuModel> _menus = [];
   bool _isLoading = false;
-
-  late final String apiUrl;
   Timer? _debounce;
+  late final String apiUrl;
 
   @override
   void initState() {
     super.initState();
     apiUrl = "${Config_URL.baseApiUrl}/MenuApi";
-    _fetchMenus();
+    _fetchMenus(); // load initial data
     _searchCtrl.addListener(_onSearchChanged);
   }
 
@@ -39,13 +38,21 @@ class _MenuListScreenState extends State<MenuListScreen> {
     super.dispose();
   }
 
+  // ✅ Xử lý tìm kiếm realtime
   void _onSearchChanged() {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), () {
-      _fetchMenus(search: _searchCtrl.text.trim());
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      final query = _searchCtrl.text;
+      debugPrint("🔍 Gõ: '$query'");
+      if (query.isEmpty) {
+        _fetchMenus();
+      } else {
+        _fetchMenus(search: query);
+      }
     });
   }
 
+  // ✅ Lấy token Bearer
   Future<String?> _getBearerToken() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('jwt_token');
@@ -53,6 +60,7 @@ class _MenuListScreenState extends State<MenuListScreen> {
     return raw.startsWith('Bearer ') ? raw : 'Bearer $raw';
   }
 
+  // ✅ Gọi API lấy danh sách món
   Future<void> _fetchMenus({String? search}) async {
     setState(() => _isLoading = true);
     try {
@@ -64,13 +72,20 @@ class _MenuListScreenState extends State<MenuListScreen> {
         url += "?search=${Uri.encodeComponent(search)}";
       }
 
+      debugPrint("📡 Gọi API: $url");
+
       final res = await http.get(Uri.parse(url), headers: {'Authorization': token});
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data is List) {
-          setState(() => _menus = data.map((e) => MenuModel.fromJson(e)).toList());
+          setState(() {
+            _menus = data.map((e) => MenuModel.fromJson(e)).toList();
+          });
+          debugPrint("✅ Nhận ${_menus.length} kết quả cho '$search'");
         }
+      } else if (res.statusCode == 401) {
+        _showSnack("Phiên đăng nhập hết hạn (401)");
       } else {
         _showSnack("Không thể tải dữ liệu (${res.statusCode})");
       }
@@ -81,13 +96,15 @@ class _MenuListScreenState extends State<MenuListScreen> {
     }
   }
 
+  // ✅ Xóa món ăn
   Future<void> _deleteMenu(int id, String name) async {
     try {
       final token = await _getBearerToken();
       if (token == null) return;
-      final uri = Uri.parse("$apiUrl/$id");
 
+      final uri = Uri.parse("$apiUrl/$id");
       final res = await http.delete(uri, headers: {'Authorization': token});
+
       if (res.statusCode == 200) {
         setState(() => _menus.removeWhere((e) => e.menuId == id));
         _showSnack("Đã xóa món '$name'");
@@ -99,12 +116,14 @@ class _MenuListScreenState extends State<MenuListScreen> {
     }
   }
 
+  // ✅ Hộp xác nhận xóa
   Future<bool> _askConfirmDelete(String name) async {
     return await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text("Xác nhận xóa", style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text("Xác nhận xóa",
+            style: TextStyle(fontWeight: FontWeight.bold)),
         content: Text("Bạn có chắc muốn xóa món '$name'?"),
         actions: [
           TextButton(
@@ -126,6 +145,7 @@ class _MenuListScreenState extends State<MenuListScreen> {
   void _showSnack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
+  // ✅ Popup chi tiết món ăn
   void _showDetail(MenuModel m) {
     showDialog(
       context: context,
@@ -174,12 +194,15 @@ class _MenuListScreenState extends State<MenuListScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFFFFBF5),
       appBar: AppBar(
-        title: const Text("Quản lý món ăn",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          "Quản lý món ăn",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
         backgroundColor: mainColor,
         elevation: 2,
       ),
+
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: mainColor,
         icon: const Icon(Icons.add, color: Colors.white),
@@ -193,33 +216,66 @@ class _MenuListScreenState extends State<MenuListScreen> {
           if (added == true) _fetchMenus();
         },
       ),
+
       body: Column(
         children: [
-          // 🔍 Thanh tìm kiếm đẹp hơn
+          // 🔍 Thanh tìm kiếm hiện đại
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchCtrl,
-              decoration: InputDecoration(
-                hintText: "Tìm kiếm món ăn...",
-                hintStyle: TextStyle(color: Colors.grey.shade600),
-                prefixIcon: const Icon(Icons.search, color: Colors.orange),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide.none,
+            padding: const EdgeInsets.all(12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.orange.withOpacity(0.15),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: TextField(
+                controller: _searchCtrl,
+                style: const TextStyle(fontSize: 16),
+                decoration: InputDecoration(
+                  hintText: "Tìm kiếm món ăn...",
+                  hintStyle: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+                  prefixIcon: const Icon(Icons.search, color: Colors.orange),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                    icon: const Icon(Icons.close, color: Colors.orange),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      _fetchMenus();
+                      FocusScope.of(context).unfocus();
+                    },
+                  )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 ),
+                onChanged: (value) {
+                  if (_debounce?.isActive ?? false) _debounce!.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 350), () {
+                    final query = value.trim();
+                    if (query.isEmpty) {
+                      _fetchMenus();
+                    } else {
+                      _fetchMenus(search: query);
+                    }
+                  });
+                },
               ),
             ),
           ),
 
+
           // 📋 Danh sách món ăn
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Colors.orange))
+                ? const Center(
+                child: CircularProgressIndicator(color: Colors.orange))
                 : _menus.isEmpty
                 ? const Center(child: Text("Không có dữ liệu món ăn"))
                 : ListView.builder(
@@ -241,7 +297,8 @@ class _MenuListScreenState extends State<MenuListScreen> {
                     return ok;
                   },
                   child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    margin: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 6),
                     elevation: 3,
                     shadowColor: Colors.orange.withOpacity(0.2),
                     shape: RoundedRectangleBorder(
@@ -251,7 +308,8 @@ class _MenuListScreenState extends State<MenuListScreen> {
                       leading: CircleAvatar(
                         radius: 28,
                         backgroundColor: Colors.orange.shade50,
-                        child: const Icon(Icons.fastfood, color: Colors.orange, size: 26),
+                        child: const Icon(Icons.fastfood,
+                            color: Colors.orange, size: 26),
                       ),
                       title: Text(
                         m.menuName,
@@ -260,17 +318,20 @@ class _MenuListScreenState extends State<MenuListScreen> {
                       ),
                       subtitle: Text(
                         "Loại: ${m.menuCategoryName}\n${m.detail ?? ''}",
-                        style: const TextStyle(color: Colors.black87, height: 1.4),
+                        style: const TextStyle(
+                            color: Colors.black87, height: 1.4),
                       ),
                       trailing: IconButton(
-                        icon: const Icon(Icons.info_outline, color: Colors.orange),
+                        icon: const Icon(Icons.info_outline,
+                            color: Colors.orange),
                         onPressed: () => _showDetail(m),
                       ),
                       onLongPress: () async {
                         final updated = await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => MenuEditScreen(menu: m.toJson()),
+                            builder: (_) =>
+                                MenuEditScreen(menu: m.toJson()),
                           ),
                         );
                         if (updated == true) _fetchMenus();

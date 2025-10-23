@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../screen/userhome_screen.dart';
-import '../screen/discount_screen.dart';
-import '../screen/scanqr_screen.dart';
-import '../screen/historyorder_screen.dart';
-import '../screen/account_screen.dart';
+import '../screen/user/userhome_screen.dart';
+import '../screen/user/discount_screen.dart';
+import '../screen/user/scanqr_screen.dart';
+import '../screen/user/historyorder_screen.dart';
+import '../screen/user/account_screen.dart';
 
 /// Widget vỏ cho user sau khi đăng nhập:
 /// - Chứa BottomNavigationBar 5 tab theo thứ tự yêu cầu
@@ -20,7 +20,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
 
   // Thứ tự đúng: Trang chủ, Ưu đãi, ScanQR, Lịch sử, Tôi
   late final List<Widget> _screens = const [
-    UserHomeScreen(),
+    HomeRestaurantScreen(),
     DiscountScreen(),
     ScanQRScreen(),
     HistoryOrderScreen(),
