@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screen/customer/customer_profile_screen.dart';
 import '../screen/userhome_screen.dart';
 import '../screen/discount_screen.dart';
 import '../screen/scanqr_screen.dart';
@@ -24,7 +25,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     DiscountScreen(),
     ScanQRScreen(),
     HistoryOrderScreen(),
-    AccountScreen(),
+    CustomerDetailScreen(),
   ];
 
   @override
