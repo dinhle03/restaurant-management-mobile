@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
 import 'package:restaurantmanager/screen/employee/employee_list_screen.dart';
 import 'package:restaurantmanager/screen/menu_category/menu_category_list_screen.dart';
 import 'package:restaurantmanager/screen/food_size/food_size_list_screen.dart';
 import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_list_screen.dart'; // ✅ import discount list
 import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
+
+import 'customer_list_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
