@@ -5,7 +5,9 @@ import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
 import 'package:restaurantmanager/screen/employee/employee_list_screen.dart';
 import 'package:restaurantmanager/screen/menu_category/menu_category_list_screen.dart';
 import 'package:restaurantmanager/screen/food_size/food_size_list_screen.dart';
-import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart'; // ✅ Thêm import này
+import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
+import 'package:restaurantmanager/screen/discount/discount_list_screen.dart'; // ✅ import discount list
+import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -53,13 +55,28 @@ class AdminHomeScreen extends StatelessWidget {
         'desc': 'Thêm, chỉnh sửa món ăn, giá, loại món',
         'route': const MenuListScreen(),
       },
-      // ✅ MỤC MỚI — QUẢN LÝ KHO
       {
         'title': 'Quản lý kho',
         'icon': Icons.inventory_2_outlined,
         'desc': 'Xem và điều chỉnh số lượng món ăn trong kho',
         'route': const InventoryListScreen(),
       },
+
+      // 🟧 Thêm mới nút QUẢN LÝ MÃ GIẢM GIÁ
+      {
+        'title': 'Quản lý mã giảm giá',
+        'icon': Icons.discount_rounded,
+        'desc': 'Tạo, chỉnh sửa, xóa và theo dõi mã khuyến mãi',
+        'route': const DiscountListScreen(),
+      },
+
+      {
+        'title': 'Gán mã giảm giá cho người dùng',
+        'icon': Icons.card_giftcard,
+        'desc': 'Thêm mã khuyến mãi cho khách hàng cụ thể',
+        'route': const DiscountAssignScreen(),
+      },
+
       {
         'title': 'Báo cáo & thống kê',
         'icon': Icons.bar_chart,
