@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
 import 'package:restaurantmanager/screen/employee/employee_list_screen.dart';
 import 'package:restaurantmanager/screen/menu_category/menu_category_list_screen.dart';
 import 'package:restaurantmanager/screen/food_size/food_size_list_screen.dart';
@@ -25,12 +24,7 @@ class AdminHomeScreen extends StatelessWidget {
     final Color mainColor = Colors.orange;
 
     final List<Map<String, dynamic>> adminItems = [
-      {
-        'title': 'Quản lý khách hàng',
-        'icon': Icons.people_alt,
-        'desc': 'Xem, thêm, sửa, xóa thông tin khách hàng',
-        'route': const CustomerListScreen(),
-      },
+
       {
         'title': 'Quản lý nhân viên',
         'icon': Icons.person_outline,
