@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../screen/login_register/login_screen.dart' show LoginScreen;
-import '../screen/user/userhome_screen.dart';
 import '../screen/user/discount_screen.dart';
 import '../screen/user/scanqr_screen.dart';
 import '../screen/user/historyorder_screen.dart';
 import '../screen/user/account_screen.dart';
+import '../screen/user/userhome_screen.dart';
 
 /// Widget vỏ cho user sau khi đăng nhập:
-/// - Chứa BottomNavigationBar 5 tab
-/// - Có nút Logout ở góc phải trên AppBar
+/// - Chứa BottomNavigationBar 5 tab theo thứ tự yêu cầu
+/// - Tab 1 là Trang chủ: dùng chính UserHomeScreen()
 class UserMainScaffold extends StatefulWidget {
   const UserMainScaffold({super.key});
 
@@ -20,7 +20,7 @@ class UserMainScaffold extends StatefulWidget {
 class _UserMainScaffoldState extends State<UserMainScaffold> {
   int _currentIndex = 0;
 
-  // Danh sách các tab
+  // Thứ tự đúng: Trang chủ, Ưu đãi, ScanQR, Lịch sử, Tôi
   late final List<Widget> _screens = const [
     HomeRestaurantScreen(),
     DiscountScreen(),

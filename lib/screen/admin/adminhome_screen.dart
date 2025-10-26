@@ -8,6 +8,8 @@ import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_list_screen.dart'; // ✅ import discount list
 import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
 
+import 'customer_list_screen.dart';
+
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
 
