@@ -41,6 +41,7 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   dropdown_search: ^6.0.1
   url_launcher: ^6.3.0
+  local_auth: ^2.3.0
   flutter_localizations:
     sdk: flutter
 
