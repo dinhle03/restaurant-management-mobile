@@ -157,6 +157,103 @@ class AuthService {
     }
   }
 
+  // ---------------- SEND OTP ----------------
+  Future<Map<String, dynamic>> sendOTP(String email) async {
+    try {
+      final url = Uri.parse('$apiUrl/SendOTP');
+      final resp = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email}),
+      );
+      final data = jsonDecode(resp.body);
+      return {
+        "success": resp.statusCode == 200,
+        "message": data['message'] ?? 'Không rõ phản hồi',
+        "userId": data['userId'] ?? data['UserId']
+      };
+    } catch (e) {
+      return {"success": false, "message": "Lỗi mạng: $e"};
+    }
+  }
+  // ---------------- VERIFY OTP ----------------
+  Future<Map<String, dynamic>> verifyOTP(String userId, String otp) async {
+    try {
+      final url = Uri.parse('$apiUrl/VerifyOTP');
+      final resp = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'userId': userId,
+          'otpCodeInput': otp,
+        }),
+      );
+
+      dynamic data;
+      try {
+        data = jsonDecode(resp.body);
+      } catch (_) {
+        data = resp.body;
+      }
+
+      print("🔍 [VERIFY OTP] STATUS: ${resp.statusCode}");
+      print("💬 [VERIFY OTP] BODY: $data");
+
+      bool success = false;
+      String message = "Không rõ phản hồi";
+
+      if (data is Map<String, dynamic>) {
+        success = (data['isSuccess'] ?? data['success'] ?? (resp.statusCode == 200));
+        message = data['message'] ?? data['Message'] ?? message;
+      } else if (data is bool) {
+        success = data;
+        message = data ? "Xác thực OTP thành công" : "Xác thực OTP thất bại";
+      } else if (data is String) {
+        success = resp.statusCode == 200;
+        message = data;
+      }
+
+      return {"success": success, "message": message};
+    } catch (e) {
+      return {"success": false, "message": "Lỗi mạng: $e"};
+    }
+  }
+
+  // ---------------- CHANGE PASSWORD ----------------
+  Future<Map<String, dynamic>> changePassword(String userId, String newPassword, String confirmPassword) async {
+    try {
+      final url = Uri.parse('$apiUrl/ChangePassword');
+      print("🔐 [CHANGE PASSWORD] URL: $url");
+      print("📤 Body: ${jsonEncode({
+        'UserId': userId,
+        'NewPassword': newPassword,
+        'ConfirmPassword': confirmPassword
+      })}");
+
+      final resp = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'UserId': userId,
+          'NewPassword': newPassword,
+          'ConfirmNewPassword': confirmPassword,
+        }),
+      );
+
+      print("📩 [CHANGE PASSWORD] STATUS: ${resp.statusCode}");
+      print("💬 [CHANGE PASSWORD] BODY: ${resp.body}");
+
+      final data = jsonDecode(resp.body);
+      return {
+        "success": resp.statusCode == 200,
+        "message": data['message'] ?? 'Không rõ phản hồi'
+      };
+    } catch (e) {
+      print("🚨 [CHANGE PASSWORD] Lỗi: $e");
+      return {"success": false, "message": "Lỗi mạng: $e"};
+    }
+  }
+
   // ---------------- GET USER ID ----------------
   Future<String?> getUserIdFromToken() async {
     final prefs = await SharedPreferences.getInstance();

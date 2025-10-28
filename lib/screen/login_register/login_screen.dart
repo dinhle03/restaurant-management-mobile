@@ -126,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const SendOtpScreen()),
+                      MaterialPageRoute(builder: (_) => const ForgotPasswordFlow()),
                     );
                   },
                   child: const Text("Quên mật khẩu?"),

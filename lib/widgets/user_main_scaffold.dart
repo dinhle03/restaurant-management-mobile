@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../screen/customer/customer_profile_screen.dart';
 import '../screen/login_register/login_screen.dart' show LoginScreen;
 import '../screen/user/discount_screen.dart';
 import '../screen/user/scanqr_screen.dart';
@@ -26,7 +27,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     DiscountScreen(),
     ScanQRScreen(),
     HistoryOrderScreen(),
-    AccountScreen(),
+    CustomerDetailScreen(),
   ];
 
   // Tiêu đề AppBar tương ứng từng tab

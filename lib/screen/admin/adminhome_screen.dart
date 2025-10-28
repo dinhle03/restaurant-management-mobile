@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurantmanager/screen/admin/customer_rank_screen.dart';
 import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:restaurantmanager/screen/employee/employee_list_screen.dart';
@@ -37,6 +38,12 @@ class AdminHomeScreen extends StatelessWidget {
         'icon': Icons.person_outline,
         'desc': 'Theo dõi và quản lý tài khoản nhân viên',
         'route': const EmployeeListScreen(),
+      },
+      {
+        'title': 'Quản lý hạng khách hàng',
+        'icon': Icons.emoji_events,
+        'desc': 'Xem, thêm, sửa, xóa thông tin hạng khách hàng',
+        'route': const CustomerRankScreen(),
       },
       {
         'title': 'Quản lý loại món ăn',
