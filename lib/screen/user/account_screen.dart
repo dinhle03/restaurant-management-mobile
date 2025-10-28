@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../config/config_url.dart';
 import '../../models/customer.dart';
 import '../../services/customer_service.dart';
 import '../customer/customer_edit_screen_user.dart';
@@ -50,7 +51,6 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-
       body: FutureBuilder<CustomerDTO>(
         future: _customerFuture,
         builder: (context, snapshot) {
@@ -62,6 +62,11 @@ class _AccountScreenState extends State<AccountScreen> {
           }
 
           final customer = snapshot.data!;
+          // Ghép baseUrl với fullImageUrl nếu chưa có "http"
+          final imageUrl = customer.fullImageUrl.startsWith("http")
+              ? customer.fullImageUrl
+              : "${Config_URL.baseUrl}/${customer.fullImageUrl}";
+
           return RefreshIndicator(
             onRefresh: _refreshCustomer,
             child: SingleChildScrollView(
@@ -72,13 +77,13 @@ class _AccountScreenState extends State<AccountScreen> {
                 children: [
                   CircleAvatar(
                     radius: 60,
-                    backgroundImage: NetworkImage(customer.fullImageUrl),
+                    backgroundImage: NetworkImage(imageUrl),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     customer.name,
                     style: const TextStyle(
-                      fontSize: 22,
+                      fontSize: 20, // giảm từ 22 xuống 20
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -105,8 +110,11 @@ class _AccountScreenState extends State<AccountScreen> {
                   const SizedBox(height: 20),
                   ElevatedButton.icon(
                     onPressed: () => _goToEdit(customer),
-                    icon: const Icon(Icons.edit),
-                    label: const Text("Chỉnh sửa thông tin"),
+                    icon: const Icon(Icons.edit, size: 20),
+                    label: const Text(
+                      "Chỉnh sửa thông tin",
+                      style: TextStyle(fontSize: 14), // giảm từ 16 xuống 14
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF9800),
                       foregroundColor: Colors.white,
@@ -129,16 +137,38 @@ class _AccountScreenState extends State<AccountScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, color: Colors.orange),
-          const SizedBox(width: 12),
+          Icon(icon, color: Colors.orange, size: 20),
+          const SizedBox(width: 10),
           Expanded(
             flex: 2,
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+            ),
           ),
-          Expanded(flex: 3, child: Text(value)),
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerRight, // canh phải giá trị
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13, // giảm nhẹ để vừa hàng
+                ),
+                overflow: TextOverflow.ellipsis, // nếu quá dài -> hiển thị ...
+                maxLines: 1, // chỉ cho phép 1 dòng
+                softWrap: false,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+
 }

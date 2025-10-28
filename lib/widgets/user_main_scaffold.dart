@@ -35,7 +35,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     "Ưu đãi của tôi",
     "Quét mã QR",
     "Lịch sử đặt bàn",
-    "Tài khoản của tôi",
+    "Thông tin cá nhân",
   ];
 
   // Hàm xử lý logout
