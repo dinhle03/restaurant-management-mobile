@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:restaurantmanager/config/config_url.dart';
 
@@ -22,6 +24,10 @@ class _MenuAddScreenState extends State<MenuAddScreen> {
 
   List<Map<String, dynamic>> _categories = [];
   int? _selectedCategoryId;
+
+  // ✅ Danh sách ảnh được chọn
+  final List<XFile> _selectedImages = [];
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -68,10 +74,27 @@ class _MenuAddScreenState extends State<MenuAddScreen> {
     }
   }
 
+  // ✅ Chọn nhiều ảnh
+  Future<void> _pickImages() async {
+    final images = await _picker.pickMultiImage();
+    if (images != null && images.isNotEmpty) {
+      setState(() {
+        _selectedImages.clear();
+        _selectedImages.addAll(images);
+      });
+    }
+  }
+
+  // ✅ Gửi dữ liệu qua multipart/form-data
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCategoryId == null) {
       _showSnack("Vui lòng chọn loại món ăn");
+      return;
+    }
+
+    if (_selectedImages.isEmpty) {
+      _showSnack("Vui lòng chọn ít nhất 1 ảnh món ăn");
       return;
     }
 
@@ -80,31 +103,31 @@ class _MenuAddScreenState extends State<MenuAddScreen> {
       final token = await _getToken();
       if (token == null) return;
 
-      final body = {
-        "menuName": _nameCtrl.text.trim(),
-        "detail": _detailCtrl.text.trim(),
-        "menuCategoryId": _selectedCategoryId,
-      };
+      final uri = Uri.parse(apiUrl);
+      final request = http.MultipartRequest('POST', uri);
+      request.headers['Authorization'] = token;
 
-      final res = await http.post(
-        Uri.parse(apiUrl),
-        headers: {
-          'Authorization': token,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(body),
-      );
+      request.fields['menuName'] = _nameCtrl.text.trim();
+      request.fields['detail'] = _detailCtrl.text.trim();
+      request.fields['menuCategoryId'] = _selectedCategoryId.toString();
+
+      for (var img in _selectedImages) {
+        request.files.add(await http.MultipartFile.fromPath('images', img.path));
+      }
+
+      final res = await request.send();
 
       if (res.statusCode == 200) {
         _showSnack("✅ Thêm món mới thành công!");
         Navigator.pop(context, true);
       } else {
+        final body = await res.stream.bytesToString();
         try {
-          final err = jsonDecode(res.body);
+          final err = jsonDecode(body);
           if (err is Map && err.containsKey('message')) {
             _showSnack("⚠️ ${err['message']}");
           } else {
-            _showSnack("Lỗi ${res.statusCode}: ${res.body}");
+            _showSnack("Lỗi ${res.statusCode}: $body");
           }
         } catch (_) {
           _showSnack("Lỗi ${res.statusCode}");
@@ -177,8 +200,8 @@ class _MenuAddScreenState extends State<MenuAddScreen> {
                   if (v == null || v.trim().isEmpty) {
                     return "Không được để trống tên món";
                   }
-                  if (v.trim().length < 5) {
-                    return "Tên món phải từ 5 ký tự trở lên";
+                  if (v.trim().length < 3) {
+                    return "Tên món phải từ 3 ký tự trở lên";
                   }
                   return null;
                 },
@@ -212,6 +235,64 @@ class _MenuAddScreenState extends State<MenuAddScreen> {
                 controller: _detailCtrl,
                 decoration: _inputStyle("Mô tả chi tiết", Icons.description),
                 maxLines: 3,
+              ),
+              const SizedBox(height: 20),
+
+              // 📸 Chọn ảnh
+              Text("Ảnh món ăn (ảnh đầu tiên là ảnh chính):",
+                  style: TextStyle(
+                      color: Colors.grey.shade800,
+                      fontWeight: FontWeight.w500)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ..._selectedImages.map((img) => Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.file(
+                          File(img.path),
+                          width: 90,
+                          height: 90,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() => _selectedImages.remove(img));
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(20)),
+                            child: const Icon(Icons.close,
+                                color: Colors.white, size: 18),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )),
+                  GestureDetector(
+                    onTap: _pickImages,
+                    child: Container(
+                      width: 90,
+                      height: 90,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.orange.withOpacity(0.1),
+                        border:
+                        Border.all(color: Colors.orangeAccent, width: 1.2),
+                      ),
+                      child: const Icon(Icons.add_a_photo,
+                          color: Colors.orange, size: 30),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 30),
 
