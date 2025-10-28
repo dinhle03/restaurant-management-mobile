@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../screen/customer/customer_profile_screen.dart';
 import '../screen/login_register/login_screen.dart' show LoginScreen;
 import '../screen/user/discount_screen.dart';
 import '../screen/user/scanqr_screen.dart';
@@ -27,7 +26,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     DiscountScreen(),
     ScanQRScreen(),
     HistoryOrderScreen(),
-    CustomerDetailScreen(),
+    AccountScreen(),
   ];
 
   // Tiêu đề AppBar tương ứng từng tab
@@ -36,7 +35,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     "Ưu đãi của tôi",
     "Quét mã QR",
     "Lịch sử đặt bàn",
-    "Tài khoản của tôi",
+    "Thông tin cá nhân",
   ];
 
   // Hàm xử lý logout

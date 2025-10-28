@@ -4,6 +4,8 @@ import 'package:restaurantmanager/screen/login_register/sendotp_screen.dart';
 
 import '../../utils/auth.dart';
 import '../../utils/navigation_helper.dart';
+import '../../utils/secure_storage.dart';
+import '../../utils/biometric_helper.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,13 +18,27 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
-  bool _obscurePassword = true; // 👈 để hiện/ẩn mật khẩu
-  String? _errorMessage;        // 👈 hiển thị thông báo lỗi dưới nút đăng nhập
+  bool _obscurePassword = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    // Gọi sau frame đầu tiên để tránh gọi quá sớm
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkBiometricLogin();
+    });
+  }
+
+  Future<void> _checkBiometricLogin() async {
+    final helper = BiometricHelper();
+    await helper.authenticateAndLogin(context);
+  }
 
   Future<void> _handleLogin() async {
     setState(() {
       _isLoading = true;
-      _errorMessage = null; // reset lỗi cũ
+      _errorMessage = null;
     });
 
     final email = _emailController.text.trim();
@@ -43,10 +59,15 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     if (result['success']) {
+      // ✅ Lưu cred để lần sau dùng sinh trắc học
+      await SecureStorage.saveCredentials(email, password);
+
+      // ✅ Điều hướng như cũ
       await NavigationHelper.navigateByRole(context);
     } else {
       setState(() {
-        _errorMessage = result['message'] ?? "Đăng nhập thất bại. Vui lòng thử lại.";
+        _errorMessage =
+            result['message'] ?? "Đăng nhập thất bại. Vui lòng thử lại.";
       });
     }
   }
@@ -63,8 +84,6 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const Icon(Icons.restaurant, size: 80, color: Colors.orange),
               const SizedBox(height: 8),
-
-              // 🔸 Tiêu đề thương hiệu
               const Text(
                 "Hutech Restaurant",
                 style: TextStyle(
@@ -74,15 +93,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-
               const Text(
                 "Đăng nhập",
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
-
               const SizedBox(height: 30),
 
-              // EMAIL
               TextField(
                 controller: _emailController,
                 decoration: InputDecoration(
@@ -95,7 +111,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 16),
 
-              // PASSWORD (có icon ẩn/hiện)
               TextField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
@@ -135,7 +150,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 10),
 
-              // LOGIN BUTTON
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleLogin,
                 style: ElevatedButton.styleFrom(
@@ -147,7 +161,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     : const Text("Đăng nhập", style: TextStyle(fontSize: 18)),
               ),
 
-              // 🔴 Hiển thị lỗi (nếu có)
               if (_errorMessage != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -156,10 +169,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   textAlign: TextAlign.center,
                 ),
               ],
-
               const SizedBox(height: 24),
 
-              // Đăng ký
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -173,10 +184,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                     child: const Text(
                       "Đăng ký ngay",
-                      style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          color: Colors.orange, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
+              ),
+
+              // (Tùy chọn) Nút test thủ công
+              TextButton.icon(
+                onPressed: () async {
+                  final helper = BiometricHelper();
+                  await helper.authenticateAndLogin(context);
+                },
+                icon: const Icon(Icons.fingerprint),
+                label: const Text("Đăng nhập bằng vân tay"),
               ),
             ],
           ),

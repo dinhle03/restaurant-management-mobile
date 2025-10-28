@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../models/customer_rank.dart';
+import '../../../models/customer_rank.dart';
 class CustomerRankForm extends StatefulWidget {
   final CustomerRank? initialRank;
   final Function(CustomerRank) onSave;

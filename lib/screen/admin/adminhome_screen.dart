@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:restaurantmanager/screen/admin/customer_rank_screen.dart';
-import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+// 📦 Các màn hình quản lý
 import 'package:restaurantmanager/screen/employee/employee_list_screen.dart';
 import 'package:restaurantmanager/screen/menu_category/menu_category_list_screen.dart';
 import 'package:restaurantmanager/screen/food_size/food_size_list_screen.dart';
+import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
-import 'package:restaurantmanager/screen/discount/discount_list_screen.dart'; // ✅ import discount list
+import 'package:restaurantmanager/screen/discount/discount_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
 
-import 'customer_list_screen.dart';
+// 🧩 Thêm mới: Quản lý khách hàng & Hạng khách hàng
+import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
+import 'package:restaurantmanager/screen/customer_rank/customer_rank_list_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -29,21 +32,21 @@ class AdminHomeScreen extends StatelessWidget {
     final List<Map<String, dynamic>> adminItems = [
       {
         'title': 'Quản lý khách hàng',
-        'icon': Icons.people_alt,
-        'desc': 'Xem, thêm, sửa, xóa thông tin khách hàng',
+        'icon': Icons.people_outline,
+        'desc': 'Xem, thêm, sửa hoặc vô hiệu hoá khách hàng',
         'route': const CustomerListScreen(),
+      },
+      {
+        'title': 'Quản lý hạng khách hàng',
+        'icon': Icons.workspace_premium_outlined,
+        'desc': 'Thiết lập và quản lý các hạng thành viên',
+        'route': const CustomerRankScreen(),
       },
       {
         'title': 'Quản lý nhân viên',
         'icon': Icons.person_outline,
         'desc': 'Theo dõi và quản lý tài khoản nhân viên',
         'route': const EmployeeListScreen(),
-      },
-      {
-        'title': 'Quản lý hạng khách hàng',
-        'icon': Icons.emoji_events,
-        'desc': 'Xem, thêm, sửa, xóa thông tin hạng khách hàng',
-        'route': const CustomerRankScreen(),
       },
       {
         'title': 'Quản lý loại món ăn',
@@ -69,22 +72,18 @@ class AdminHomeScreen extends StatelessWidget {
         'desc': 'Xem và điều chỉnh số lượng món ăn trong kho',
         'route': const InventoryListScreen(),
       },
-
-      // 🟧 Thêm mới nút QUẢN LÝ MÃ GIẢM GIÁ
       {
         'title': 'Quản lý mã giảm giá',
         'icon': Icons.discount_rounded,
         'desc': 'Tạo, chỉnh sửa, xóa và theo dõi mã khuyến mãi',
         'route': const DiscountListScreen(),
       },
-
       {
         'title': 'Gán mã giảm giá cho người dùng',
         'icon': Icons.card_giftcard,
         'desc': 'Thêm mã khuyến mãi cho khách hàng cụ thể',
         'route': const DiscountAssignScreen(),
       },
-
       {
         'title': 'Báo cáo & thống kê',
         'icon': Icons.bar_chart,
@@ -153,18 +152,21 @@ class AdminHomeScreen extends StatelessWidget {
                 title: Text(
                   item['title'],
                   style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 17),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
                 ),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 4.0),
                   child: Text(
                     item['desc'],
-                    style:
-                    const TextStyle(color: Colors.black54, fontSize: 13),
+                    style: const TextStyle(
+                      color: Colors.black54,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-                trailing:
-                const Icon(Icons.arrow_forward_ios, color: Colors.grey),
+                trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey),
               ),
             ),
           );

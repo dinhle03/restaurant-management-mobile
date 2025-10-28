@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:restaurantmanager/screen/admin/adminhome_screen.dart';
 import 'package:restaurantmanager/screen/login_register/login_screen.dart';
+import 'package:restaurantmanager/screen/menu/menuorder_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MyHttpOverrides extends HttpOverrides {
@@ -50,6 +51,7 @@ class MyApp extends StatelessWidget {
       routes: {
         '/login': (context) => const LoginScreen(),
         '/admin': (context) => const AdminHomeScreen(),
+        '/menu': (context) => const MenuOrderScreen(),
         // sau này bạn có thể thêm: '/customer': (context) => const CustomerListScreen(),
       },
 

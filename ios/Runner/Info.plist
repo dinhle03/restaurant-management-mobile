@@ -45,5 +45,10 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+
+	<!-- ✅ Thêm mô tả Face ID cho iOS -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ứng dụng sử dụng Face ID để đăng nhập nhanh.</string>
+
 </dict>
 </plist>

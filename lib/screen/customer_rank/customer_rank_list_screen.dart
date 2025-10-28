@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../models/customer_rank.dart';
-import '../../services/customer_service.dart';
-import '../../services/customer_rank_service.dart';
-import '../../services/token_service.dart';
+import '../../../models/customer_rank.dart';
+import '../../../services/customer_service.dart';
+import '../../../services/customer_rank_service.dart';
+import '../../../services/token_service.dart';
 import 'customer_rank_form.dart';
 
 class CustomerRankScreen extends StatefulWidget {

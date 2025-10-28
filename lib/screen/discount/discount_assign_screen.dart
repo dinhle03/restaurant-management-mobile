@@ -12,32 +12,28 @@ class DiscountAssignScreen extends StatefulWidget {
 }
 
 class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
-  // UI state
   bool _isLoading = false;
-
-  // Chọn cuối cùng
   String? _selectedUserId;
   String? _selectedDiscountId;
 
-  // Nguồn dữ liệu
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _discounts = [];
 
-  // Controllers & Overlay cho USER
+  // Controllers + Overlay
   final _userCtrl = TextEditingController();
-  final GlobalKey _userFieldKey = GlobalKey();
-  OverlayEntry? _userOverlay;
-  List<Map<String, dynamic>> _userSuggestions = [];
-  bool _userSearching = false;
-
-  // Controllers & Overlay cho DISCOUNT
   final _discountCtrl = TextEditingController();
+  final GlobalKey _userFieldKey = GlobalKey();
   final GlobalKey _discountFieldKey = GlobalKey();
+
+  OverlayEntry? _userOverlay;
   OverlayEntry? _discountOverlay;
+
+  List<Map<String, dynamic>> _userSuggestions = [];
   List<Map<String, dynamic>> _discountSuggestions = [];
+
+  bool _userSearching = false;
   bool _discountSearching = false;
 
-  // API
   late final String userApiUrl;
   late final String discountApiUrl;
   late final String assignApiUrl;
@@ -48,10 +44,8 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
     userApiUrl = "${Config_URL.baseApiUrl}/CustomerApi/GetAllCustomer";
     discountApiUrl = "${Config_URL.baseApiUrl}/DiscountApi";
     assignApiUrl = "${Config_URL.baseApiUrl}/DiscountCustomerApi/assign";
-
     _fetchUsersAndDiscounts();
 
-    // listeners realtime
     _userCtrl.addListener(_onUserChanged);
     _discountCtrl.addListener(_onDiscountChanged);
   }
@@ -62,8 +56,8 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
     _discountCtrl.removeListener(_onDiscountChanged);
     _userCtrl.dispose();
     _discountCtrl.dispose();
-    _removeUserOverlay();
-    _removeDiscountOverlay();
+    _userOverlay?.remove();
+    _discountOverlay?.remove();
     super.dispose();
   }
 
@@ -82,8 +76,10 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
         _showSnack("⚠️ Chưa đăng nhập.");
         return;
       }
-      final usersRes = await http.get(Uri.parse(userApiUrl), headers: {'Authorization': token});
-      final discountsRes = await http.get(Uri.parse(discountApiUrl), headers: {'Authorization': token});
+      final usersRes =
+      await http.get(Uri.parse(userApiUrl), headers: {'Authorization': token});
+      final discountsRes =
+      await http.get(Uri.parse(discountApiUrl), headers: {'Authorization': token});
 
       if (usersRes.statusCode == 200 && discountsRes.statusCode == 200) {
         final usersData = jsonDecode(usersRes.body);
@@ -91,8 +87,8 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
         setState(() {
           _users = (usersData as List).map((e) => Map<String, dynamic>.from(e)).toList();
           _discounts = (disData as List).map((e) => Map<String, dynamic>.from(e)).toList();
-          _userSuggestions = _users;         // hiển thị tất cả khi trống
-          _discountSuggestions = _discounts; // hiển thị tất cả khi trống
+          _userSuggestions = _users;
+          _discountSuggestions = _discounts;
         });
       } else {
         _showSnack("❌ Không thể tải dữ liệu (${usersRes.statusCode}/${discountsRes.statusCode})");
@@ -104,7 +100,7 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
     }
   }
 
-  // ===== USER realtime =====
+  // ============================ Realtime Filter ============================
   void _onUserChanged() {
     final q = _userCtrl.text.trim().toLowerCase();
     setState(() => _userSearching = true);
@@ -116,65 +112,14 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
         final email = (u['email'] ?? '').toString().toLowerCase();
         return name.contains(q) || email.contains(q);
       }).toList();
-      _userSuggestions = filtered;
-      _showUserOverlay();
-      _userSearching = false;
-      setState(() {});
+      setState(() {
+        _userSuggestions = filtered;
+        _userSearching = false;
+      });
+      _showOverlay(_userFieldKey, filtered, isUser: true);
     });
   }
 
-  void _showUserOverlay() {
-    _removeUserOverlay();
-    final overlay = Overlay.of(context);
-    if (overlay == null || _userFieldKey.currentContext == null) return;
-
-    final box = _userFieldKey.currentContext!.findRenderObject() as RenderBox;
-    final pos = box.localToGlobal(Offset.zero);
-
-    _userOverlay = OverlayEntry(
-      builder: (context) => Positioned(
-        left: pos.dx,
-        top: pos.dy + box.size.height + 4,
-        width: box.size.width,
-        child: Material(
-          elevation: 4,
-          borderRadius: BorderRadius.circular(10),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 260),
-            child: ListView(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              children: _userSuggestions.map((u) {
-                final display = (u['name'] ?? u['email'] ?? 'User').toString();
-                return ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.person, color: Colors.orange),
-                  title: Text(display),
-                  subtitle: u['email'] != null ? Text(u['email']) : null,
-                  onTap: () {
-                    setState(() {
-                      _selectedUserId = u['customerId'] ?? u['id'];
-                      _userCtrl.text = display;
-                    });
-                    _removeUserOverlay();
-                    FocusScope.of(context).unfocus();
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-      ),
-    );
-    overlay.insert(_userOverlay!);
-  }
-
-  void _removeUserOverlay() {
-    _userOverlay?.remove();
-    _userOverlay = null;
-  }
-
-  // ===== DISCOUNT realtime =====
   void _onDiscountChanged() {
     final q = _discountCtrl.text.trim().toLowerCase();
     setState(() => _discountSearching = true);
@@ -185,48 +130,60 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
         final name = (d['discountName'] ?? '').toString().toLowerCase();
         return name.contains(q);
       }).toList();
-      _discountSuggestions = filtered;
-      _showDiscountOverlay();
-      _discountSearching = false;
-      setState(() {});
+      setState(() {
+        _discountSuggestions = filtered;
+        _discountSearching = false;
+      });
+      _showOverlay(_discountFieldKey, filtered, isUser: false);
     });
   }
 
-  void _showDiscountOverlay() {
-    _removeDiscountOverlay();
+  void _showOverlay(GlobalKey key, List<Map<String, dynamic>> data, {required bool isUser}) {
+    _removeOverlay(isUser);
     final overlay = Overlay.of(context);
-    if (overlay == null || _discountFieldKey.currentContext == null) return;
-
-    final box = _discountFieldKey.currentContext!.findRenderObject() as RenderBox;
+    if (overlay == null || key.currentContext == null) return;
+    final box = key.currentContext!.findRenderObject() as RenderBox;
     final pos = box.localToGlobal(Offset.zero);
 
-    _discountOverlay = OverlayEntry(
+    final entry = OverlayEntry(
       builder: (context) => Positioned(
         left: pos.dx,
         top: pos.dy + box.size.height + 4,
         width: box.size.width,
         child: Material(
           elevation: 4,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 260),
+            constraints: const BoxConstraints(maxHeight: 240),
             child: ListView(
               padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              children: _discountSuggestions.map((d) {
-                final name = (d['discountName'] ?? 'Không tên').toString();
-                final cate = (d['discountCategory'] ?? '').toString();
+              children: data.map((item) {
+                final name = isUser
+                    ? (item['name'] ?? item['email'] ?? 'Người dùng').toString()
+                    : (item['discountName'] ?? 'Mã giảm giá').toString();
+                final sub = isUser
+                    ? (item['email'] ?? '').toString()
+                    : (item['discountCategory'] ?? '').toString();
+
                 return ListTile(
                   dense: true,
-                  leading: const Icon(Icons.local_offer, color: Colors.orange),
-                  title: Text(name),
-                  subtitle: cate.isNotEmpty ? Text(cate) : null,
+                  leading: Icon(
+                    isUser ? Icons.person : Icons.local_offer,
+                    color: Colors.orange,
+                  ),
+                  title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                  subtitle: sub.isNotEmpty ? Text(sub) : null,
                   onTap: () {
                     setState(() {
-                      _selectedDiscountId = d['discountId'];
-                      _discountCtrl.text = name;
+                      if (isUser) {
+                        _selectedUserId = item['customerId'] ?? item['id'];
+                        _userCtrl.text = name;
+                      } else {
+                        _selectedDiscountId = item['discountId'];
+                        _discountCtrl.text = name;
+                      }
                     });
-                    _removeDiscountOverlay();
+                    _removeOverlay(isUser);
                     FocusScope.of(context).unfocus();
                   },
                 );
@@ -236,15 +193,26 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
         ),
       ),
     );
-    overlay.insert(_discountOverlay!);
+
+    if (isUser) {
+      _userOverlay = entry;
+    } else {
+      _discountOverlay = entry;
+    }
+    overlay.insert(entry);
   }
 
-  void _removeDiscountOverlay() {
-    _discountOverlay?.remove();
-    _discountOverlay = null;
+  void _removeOverlay(bool isUser) {
+    if (isUser) {
+      _userOverlay?.remove();
+      _userOverlay = null;
+    } else {
+      _discountOverlay?.remove();
+      _discountOverlay = null;
+    }
   }
 
-  // Assign
+  // ============================ Assign ============================
   Future<void> _assignDiscount() async {
     if (_selectedUserId == null || _selectedDiscountId == null) {
       _showSnack("⚠️ Hãy chọn người dùng và mã giảm giá.");
@@ -266,12 +234,12 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
         }),
       );
       if (res.statusCode == 200) {
-        _showSnack("✅ Gán mã thành công!");
+        _showSnack("✅ Gán mã giảm giá thành công!");
       } else {
         _showSnack("❌ Lỗi (${res.statusCode}): ${res.body}");
       }
     } catch (e) {
-      _showSnack("⚠️ Lỗi khi gán: $e");
+      _showSnack("⚠️ Lỗi khi gán mã: $e");
     } finally {
       setState(() => _isLoading = false);
     }
@@ -280,15 +248,40 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
   void _showSnack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
+  // ============================ UI ============================
+  InputDecoration _inputStyle(String hint, IconData icon, bool loading) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: Colors.orange),
+      suffixIcon: loading
+          ? const Padding(
+        padding: EdgeInsets.all(10),
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      )
+          : const Icon(Icons.search, color: Colors.grey),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: Colors.orange, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const mainColor = Colors.orange;
 
     return GestureDetector(
       onTap: () {
-        // chạm ra ngoài đóng dropdown
-        _removeUserOverlay();
-        _removeDiscountOverlay();
+        _removeOverlay(true);
+        _removeOverlay(false);
         FocusScope.of(context).unfocus();
       },
       child: Scaffold(
@@ -308,19 +301,21 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // AppBar tuỳ chỉnh
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+                        icon: const Icon(Icons.arrow_back_ios_new,
+                            color: Colors.white),
                       ),
                       const Text(
                         "Gán mã giảm giá",
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 20,
                           fontWeight: FontWeight.bold,
+                          fontSize: 20,
                         ),
                       ),
                       const SizedBox(width: 40),
@@ -328,10 +323,10 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // CARD
+                  // Form Card
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
@@ -346,72 +341,64 @@ class _DiscountAssignScreenState extends State<DiscountAssignScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text("🔸 Người dùng", style: TextStyle(fontWeight: FontWeight.bold)),
+                          const Text("👤 Người dùng",
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: Colors.black87)),
                           const SizedBox(height: 8),
                           TextField(
                             key: _userFieldKey,
                             controller: _userCtrl,
-                            decoration: InputDecoration(
-                              hintText: "Nhập tên hoặc email để tìm...",
-                              prefixIcon: const Icon(Icons.person, color: Colors.orange),
-                              suffixIcon: _userSearching
-                                  ? const Padding(
-                                padding: EdgeInsets.all(10),
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              )
-                                  : const Icon(Icons.arrow_drop_down),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
+                            decoration: _inputStyle(
+                                "Nhập tên hoặc email để tìm...",
+                                Icons.person,
+                                _userSearching),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 24),
 
-                          const Text("🎁 Mã giảm giá", style: TextStyle(fontWeight: FontWeight.bold)),
+                          const Text("🎁 Mã giảm giá",
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: Colors.black87)),
                           const SizedBox(height: 8),
                           TextField(
                             key: _discountFieldKey,
                             controller: _discountCtrl,
-                            decoration: InputDecoration(
-                              hintText: "Nhập tên mã để tìm...",
-                              prefixIcon: const Icon(Icons.local_offer, color: Colors.orange),
-                              suffixIcon: _discountSearching
-                                  ? const Padding(
-                                padding: EdgeInsets.all(10),
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              )
-                                  : const Icon(Icons.arrow_drop_down),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
+                            decoration: _inputStyle(
+                                "Nhập tên mã để tìm...",
+                                Icons.local_offer,
+                                _discountSearching),
                           ),
                           const Spacer(),
-                          Center(
+
+                          // Nút
+                          SizedBox(
+                            width: double.infinity,
                             child: ElevatedButton.icon(
-                              onPressed: _isLoading ? null : _assignDiscount,
-                              icon: const Icon(Icons.card_giftcard, color: Colors.white),
-                              label: const Text("Gán mã giảm giá",
-                                  style: TextStyle(fontWeight: FontWeight.bold)),
+                              onPressed:
+                              _isLoading ? null : _assignDiscount,
+                              icon: const Icon(Icons.card_giftcard,
+                                  color: Colors.white),
+                              label: Text(
+                                _isLoading
+                                    ? "Đang gán..."
+                                    : "Gán mã giảm giá",
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: mainColor,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 14),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius:
+                                  BorderRadius.circular(12),
                                 ),
+                                elevation: 3,
                               ),
                             ),
                           ),
