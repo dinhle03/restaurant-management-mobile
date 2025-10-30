@@ -9,10 +9,12 @@ import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
-
-// 🧩 Thêm mới: Quản lý khách hàng & Hạng khách hàng
+import 'package:restaurantmanager/screen/table/table_screeen_admin.dart';
 import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
 import 'package:restaurantmanager/screen/customer_rank/customer_rank_list_screen.dart';
+
+
+
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -65,6 +67,13 @@ class AdminHomeScreen extends StatelessWidget {
         'icon': Icons.restaurant_menu,
         'desc': 'Thêm, chỉnh sửa món ăn, giá, loại món',
         'route': const MenuListScreen(),
+      },
+      // 🪑 Thêm mới: Quản lý bàn
+      {
+        'title': 'Quản lý bàn',
+        'icon': Icons.table_restaurant,
+        'desc': 'Tạo, cập nhật, xoá và quản lý bàn trong nhà hàng',
+        'route': const TableCrudScreen(),
       },
       {
         'title': 'Quản lý kho',
