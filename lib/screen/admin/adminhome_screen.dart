@@ -9,7 +9,7 @@ import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
-import 'package:restaurantmanager/screen/table/table_screeen_admin.dart';
+import 'package:restaurantmanager/screen/table/table_list_screen.dart';
 import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
 import 'package:restaurantmanager/screen/customer_rank/customer_rank_list_screen.dart';
 
@@ -73,7 +73,7 @@ class AdminHomeScreen extends StatelessWidget {
         'title': 'Quản lý bàn',
         'icon': Icons.table_restaurant,
         'desc': 'Tạo, cập nhật, xoá và quản lý bàn trong nhà hàng',
-        'route': const TableCrudScreen(),
+        'route': const TableListScreen(),
       },
       {
         'title': 'Quản lý kho',

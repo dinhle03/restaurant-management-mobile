@@ -35,7 +35,7 @@ class TableService {
     }
   }
 
-    Future<void> updateTable(TableModel table) async {
+  Future<void> updateTable(TableModel table) async {
     final response = await http.put(
       Uri.parse('${Config_URL.baseApiUrl}/TableApi'),
       headers: await getHeaders(),
@@ -47,17 +47,24 @@ class TableService {
     }
   }
 
-  Future<void> deleteTable(int tableId) async {
+  // ✅ Đã chỉnh để trả về message từ server
+  Future<String> deleteTable(int tableId) async {
     final response = await http.delete(
       Uri.parse('${Config_URL.baseApiUrl}/TableApi/$tableId'),
       headers: await getHeaders(),
     );
 
-    if (response.statusCode != 200) {
-      throw Exception('Lỗi khi xóa bàn');
+    if (response.statusCode == 200) {
+      // ✅ Trả message JSON để frontend đọc "Không thể xóa bàn đang sử dụng"
+      return response.body;
+    } else if (response.statusCode == 404) {
+      throw Exception('Không tìm thấy bàn cần xóa');
+    } else if (response.statusCode == 400) {
+      throw Exception('Yêu cầu không hợp lệ');
+    } else {
+      throw Exception('Lỗi khi xóa bàn (${response.statusCode})');
     }
   }
-
 
   Future<void> createQr(int tableId) async {
     final response = await http.get(
