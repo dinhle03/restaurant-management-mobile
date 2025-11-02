@@ -16,6 +16,9 @@ class _ScanQRScreenState extends State<ScanQRScreen> with WidgetsBindingObserver
   bool _isScanning = true;
   final QRCodeDartScanController _controller = QRCodeDartScanController();
 
+  // ✅ Khởi tạo CartService để dùng sau khi quét QR
+  final CartService _cartService = CartService();
+
   Future<void> _handleScan(String qrUrl) async {
     if (!_isScanning) return;
     setState(() => _isScanning = false);
@@ -34,8 +37,8 @@ class _ScanQRScreenState extends State<ScanQRScreen> with WidgetsBindingObserver
           ),
         );
 
-        // 🧾 Tạo giỏ hàng mới
-        await CartService.createCart();
+        // 🧾 Tạo giỏ hàng mới (đã dùng instance thay vì static)
+        await _cartService.createCart();
 
         // ⏳ Hiển thị thông báo chuẩn bị chuyển hướng
         if (!mounted) return;
@@ -71,8 +74,9 @@ class _ScanQRScreenState extends State<ScanQRScreen> with WidgetsBindingObserver
 
   void _showError(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.redAccent));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: Colors.redAccent),
+    );
   }
 
   Future<void> _scanFromGallery() async {
