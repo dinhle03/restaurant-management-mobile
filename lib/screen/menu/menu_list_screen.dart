@@ -43,7 +43,6 @@ class _MenuListScreenState extends State<MenuListScreen> {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), () {
       final query = _searchCtrl.text;
-      debugPrint("🔍 Gõ: '$query'");
       if (query.isEmpty) {
         _fetchMenus();
       } else {
@@ -72,8 +71,6 @@ class _MenuListScreenState extends State<MenuListScreen> {
         url += "?search=${Uri.encodeComponent(search)}";
       }
 
-      debugPrint("📡 Gọi API: $url");
-
       final res = await http.get(Uri.parse(url), headers: {'Authorization': token});
 
       if (res.statusCode == 200) {
@@ -82,7 +79,6 @@ class _MenuListScreenState extends State<MenuListScreen> {
           setState(() {
             _menus = data.map((e) => MenuModel.fromJson(e)).toList();
           });
-          debugPrint("✅ Nhận ${_menus.length} kết quả cho '$search'");
         }
       } else if (res.statusCode == 401) {
         _showSnack("Phiên đăng nhập hết hạn (401)");
@@ -116,7 +112,6 @@ class _MenuListScreenState extends State<MenuListScreen> {
     }
   }
 
-  // ✅ Hộp xác nhận xóa
   Future<bool> _askConfirmDelete(String name) async {
     return await showDialog<bool>(
       context: context,
@@ -145,7 +140,7 @@ class _MenuListScreenState extends State<MenuListScreen> {
   void _showSnack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
-  // ✅ Popup chi tiết món ăn
+  // ✅ Popup chi tiết món ăn (hiển thị ảnh chính và danh sách ảnh nếu có)
   void _showDetail(MenuModel m) {
     showDialog(
       context: context,
@@ -153,35 +148,66 @@ class _MenuListScreenState extends State<MenuListScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.restaurant_menu_rounded, color: Colors.orange, size: 60),
-            const SizedBox(height: 12),
-            Text(
-              m.menuName,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-            ),
-            const SizedBox(height: 8),
-            Text("Loại: ${m.menuCategoryName}",
-                style: const TextStyle(color: Colors.black87)),
-            const SizedBox(height: 8),
-            Text(
-              m.detail?.isNotEmpty == true ? m.detail! : "Không có mô tả",
-              style: const TextStyle(fontStyle: FontStyle.italic),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.close),
-              label: const Text("Đóng"),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (m.mainImageUrl != null && m.mainImageUrl!.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    Config_URL.baseUrl + m.mainImageUrl!,
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(
+                m.menuName,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
               ),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ]),
+              const SizedBox(height: 8),
+              Text("Loại: ${m.menuCategoryName}",
+                  style: const TextStyle(color: Colors.black87)),
+              const SizedBox(height: 8),
+              Text(
+                m.detail?.isNotEmpty == true ? m.detail! : "Không có mô tả",
+                style: const TextStyle(fontStyle: FontStyle.italic),
+                textAlign: TextAlign.center,
+              ),
+              if (m.imageUrls != null && m.imageUrls!.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: m.imageUrls!
+                      .map((url) => ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      Config_URL.baseUrl + url,
+                      height: 70,
+                      width: 70,
+                      fit: BoxFit.cover,
+                    ),
+                  ))
+                      .toList(),
+                )
+              ],
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.close),
+                label: const Text("Đóng"),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                ),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ]),
+          ),
         ),
       ),
     );
@@ -202,7 +228,6 @@ class _MenuListScreenState extends State<MenuListScreen> {
         backgroundColor: mainColor,
         elevation: 2,
       ),
-
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: mainColor,
         icon: const Icon(Icons.add, color: Colors.white),
@@ -216,10 +241,9 @@ class _MenuListScreenState extends State<MenuListScreen> {
           if (added == true) _fetchMenus();
         },
       ),
-
       body: Column(
         children: [
-          // 🔍 Thanh tìm kiếm hiện đại
+          // 🔍 Thanh tìm kiếm
           Padding(
             padding: const EdgeInsets.all(12),
             child: Container(
@@ -241,35 +265,13 @@ class _MenuListScreenState extends State<MenuListScreen> {
                   hintText: "Tìm kiếm món ăn...",
                   hintStyle: TextStyle(color: Colors.grey.shade600, fontSize: 16),
                   prefixIcon: const Icon(Icons.search, color: Colors.orange),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                    icon: const Icon(Icons.close, color: Colors.orange),
-                    onPressed: () {
-                      _searchCtrl.clear();
-                      _fetchMenus();
-                      FocusScope.of(context).unfocus();
-                    },
-                  )
-                      : null,
                   border: InputBorder.none,
                   contentPadding:
                   const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 ),
-                onChanged: (value) {
-                  if (_debounce?.isActive ?? false) _debounce!.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 350), () {
-                    final query = value.trim();
-                    if (query.isEmpty) {
-                      _fetchMenus();
-                    } else {
-                      _fetchMenus(search: query);
-                    }
-                  });
-                },
               ),
             ),
           ),
-
 
           // 📋 Danh sách món ăn
           Expanded(
@@ -288,8 +290,10 @@ class _MenuListScreenState extends State<MenuListScreen> {
                   background: Container(
                     color: Colors.redAccent,
                     alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const Icon(Icons.delete, color: Colors.white),
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 20),
+                    child: const Icon(Icons.delete,
+                        color: Colors.white),
                   ),
                   confirmDismiss: (_) async {
                     final ok = await _askConfirmDelete(m.menuName);
@@ -305,16 +309,29 @@ class _MenuListScreenState extends State<MenuListScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: ListTile(
-                      leading: CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Colors.orange.shade50,
-                        child: const Icon(Icons.fastfood,
-                            color: Colors.orange, size: 26),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: m.mainImageUrl != null &&
+                            m.mainImageUrl!.isNotEmpty
+                            ? Image.network(
+                          Config_URL.baseUrl + m.mainImageUrl!,
+                          width: 60,
+                          height: 60,
+                          fit: BoxFit.cover,
+                        )
+                            : Container(
+                          width: 60,
+                          height: 60,
+                          color: Colors.orange.shade50,
+                          child: const Icon(Icons.fastfood,
+                              color: Colors.orange, size: 26),
+                        ),
                       ),
                       title: Text(
                         m.menuName,
                         style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16),
                       ),
                       subtitle: Text(
                         "Loại: ${m.menuCategoryName}\n${m.detail ?? ''}",
