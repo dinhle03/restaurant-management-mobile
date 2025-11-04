@@ -25,7 +25,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     HomeRestaurantScreen(),
     DiscountScreen(),
     ScanQRScreen(),
-    //OrderHistoryScreen(),
+    OrderHistoryScreen(),
     AccountScreen(),
   ];
 
