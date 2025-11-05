@@ -5,8 +5,8 @@ class Config_URL {
     final url = dotenv.env['BASE_URL'];
     if (url == null) {
       print("BASE_URL is not set in the .env file. Using default URL.");
-      return "https://10.0.2.2:7132/api";
-     // return "https://differentyellowwave55.conveyor.cloud/api";
+     // return "https://10.0.2.2:7132/api";
+      return "https://otheryellowrock47.conveyor.cloud/api";
     }
     return url;
   }
@@ -14,8 +14,8 @@ class Config_URL {
     final url = dotenv.env['BASE_URL_IMAGE'];
     if (url == null) {
       print("BASE_URL is not set in the .env file. Using default URL.");
-     return "https://10.0.2.2:7132";
-     // return "https://differentyellowwave55.conveyor.cloud";
+     //return "https://10.0.2.2:7132";
+      return "https://otheryellowrock47.conveyor.cloud/";
     }
     return url;
   }
