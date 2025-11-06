@@ -11,9 +11,7 @@ class CustomerDTO {
   String? rankName;
   int? rankId;
   int? point;
-
-  //  Thuộc tính quản lý xoá mềm (frontend)
-  bool hidden;
+  bool isLocked;
 
   CustomerDTO({
     this.customerId,
@@ -26,7 +24,7 @@ class CustomerDTO {
     this.rankName,
     this.rankId,
     this.point,
-    this.hidden = false,
+    this.isLocked = false,
   });
 
   //  Factory tạo đối tượng từ JSON
@@ -42,7 +40,7 @@ class CustomerDTO {
       rankName: json['rankName'],
       rankId: json['rankId'],
       point: json['point'],
-      hidden: false,
+      isLocked: json['isLocked'] ?? false,
     );
   }
 
