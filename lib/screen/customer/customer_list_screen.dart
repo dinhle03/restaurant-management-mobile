@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../models/customer.dart';
 import '../../../services/customer_service.dart';
 import 'customer_add_screen.dart';
@@ -25,7 +24,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   int _totalPages = 1;
   final int _pageSize = 10;
   String _searchQuery = "";
-  Set<String> _hiddenCustomerIds = {};
   Timer? _debounce;
 
   final Color primaryColor = Colors.orange;
@@ -33,7 +31,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   void initState() {
     super.initState();
-    _loadHiddenCustomers();
     _fetchCustomers();
     _searchController.addListener(_onSearchChanged);
   }
@@ -56,31 +53,22 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     });
   }
 
-  Future<void> _loadHiddenCustomers() async {
-    final prefs = await SharedPreferences.getInstance();
-    final hiddenList = prefs.getStringList('hidden_customers') ?? [];
-    setState(() => _hiddenCustomerIds = hiddenList.toSet());
-  }
-
-  Future<void> _saveHiddenCustomers() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('hidden_customers', _hiddenCustomerIds.toList());
-  }
-
   Future<void> _fetchCustomers() async {
     setState(() => _isLoading = true);
     try {
-      final result = await _customerService.getAllCustomers(
+      final allCustomers = await _customerService.getAllCustomers(
         search: _searchQuery,
         page: _currentPage,
         pageSize: _pageSize,
       );
 
-      int totalItems = result.length < _pageSize ? result.length : 50;
-      int totalPages = (totalItems / _pageSize).ceil();
-
+      // Lọc ra các khách hàng KHÔNG bị khóa (isLocked == false)
       final visibleCustomers =
-      result.where((c) => !_hiddenCustomerIds.contains(c.customerId)).toList();
+      allCustomers.where((c) => !c.isLocked).toList();
+
+      // Cần tính lại totalItems và totalPages dựa trên số lượng khách hàng hiển thị
+      int totalItems = visibleCustomers.length;
+      int totalPages = (totalItems / _pageSize).ceil();
 
       setState(() {
         _customers = visibleCustomers;
@@ -111,9 +99,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         title: const Text("Xác nhận", style: TextStyle(fontWeight: FontWeight.bold)),
         content: const Text("Bạn có chắc muốn vô hiệu hoá tài khoản này không?"),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text("Hủy")),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Hủy")),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
@@ -124,12 +110,23 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     );
 
     if (confirm == true) {
-      setState(() => _hiddenCustomerIds.add(customerId));
-      await _saveHiddenCustomers();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Tài khoản đã được vô hiệu hoá.")),
-      );
-      await _fetchCustomers();
+      try {
+        final success = await _customerService.lockUser(customerId);
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("✅ Tài khoản đã bị vô hiệu hoá.")),
+          );
+          await _fetchCustomers(); // Tải lại danh sách để ẩn khách hàng vừa khóa
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("❌ Không thể vô hiệu hoá tài khoản.")),
+          );
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Lỗi: $e")),
+        );
+      }
     }
   }
 
@@ -137,10 +134,10 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => CustomerEditScreen(customer: customer, ranks: []),
+        builder: (context) => CustomerEditScreen(customer: customer, ranks: const []), // ranks có thể cần được lấy động
       ),
     );
-    if (result == true) await _fetchCustomers();
+    if (result == true) await _fetchCustomers(); // Cập nhật lại danh sách sau khi sửa
   }
 
   void _navigateToDetail(CustomerDTO customer) {
@@ -161,7 +158,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           builder: (_) => CustomerAddScreen(ranks: ranks),
         ),
       );
-      if (result == true) await _fetchCustomers();
+      if (result == true) await _fetchCustomers(); // Cập nhật lại danh sách sau khi thêm
     } catch (e) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Lỗi tải danh sách hạng: $e')));
@@ -221,9 +218,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const CustomerHiddenScreen()),
-              ).then((_) async {
-                await _loadHiddenCustomers();
-                await _fetchCustomers();
+              ).then((result) async {
+                // Khi quay lại từ CustomerHiddenScreen, cần làm mới danh sách
+                // để hiển thị khách hàng đã được mở khóa (nếu có)
+                if (result == true) { // result == true nếu có sự thay đổi (mở khóa)
+                  await _fetchCustomers();
+                }
               });
             },
           ),
@@ -310,9 +310,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       const Icon(Icons.delete, color: Colors.white),
                     ),
                     confirmDismiss: (_) async {
+                      // Logic soft delete (khóa tài khoản)
                       await _softDeleteCustomer(
                           customer.customerId ?? '');
-                      return false;
+                      return false; // Không tự động xóa khỏi danh sách ngay lập tức,
+                      // mà đợi _fetchCustomers() tải lại để cập nhật
                     },
                     child: Card(
                       elevation: 3,

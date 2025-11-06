@@ -231,4 +231,57 @@ class CustomerService {
       };
     }
   }
+
+  /// 🧱 Khóa tài khoản (vô hiệu hóa)
+  Future<bool> lockUser(String userId) async {
+    final token = await _tokenService.getToken();
+    // 🔹 Dùng đúng API và method PUT
+    final url = Uri.parse('$_baseUrl/LockUser/$userId');
+
+    final response = await http.put(
+      url,
+      headers: {
+        HttpHeaders.authorizationHeader: 'Bearer $token',
+        HttpHeaders.contentTypeHeader: 'application/json',
+      },
+    );
+
+    debugPrint('🔴 LockUser ${response.statusCode}: ${response.body}');
+    return response.statusCode == 200;
+  }
+
+  /// 🔓 Mở khóa tài khoản
+  Future<bool> unlockUser(String userId) async {
+    final token = await _tokenService.getToken();
+    final url = Uri.parse('$_baseUrl/UnlockUser/$userId');
+
+    final response = await http.put(
+      url,
+      headers: {
+        HttpHeaders.authorizationHeader: 'Bearer $token',
+        HttpHeaders.contentTypeHeader: 'application/json',
+      },
+    );
+
+    debugPrint('🟢 UnlockUser ${response.statusCode}: ${response.body}');
+    return response.statusCode == 200;
+  }
+  Future<List<CustomerDTO>> getLockedCustomers() async {
+    final token = await _tokenService.getToken();
+    final url = Uri.parse("${Config_URL.baseApiUrl}/CustomerApi/GetLockedCustomers");
+
+    final response = await http.get(url, headers: {
+      HttpHeaders.authorizationHeader: 'Bearer $token',
+      HttpHeaders.contentTypeHeader: 'application/json',
+    });
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = jsonDecode(response.body);
+      return jsonList.map((e) => CustomerDTO.fromJson(e)).toList();
+    } else {
+      throw Exception("Không thể tải danh sách tài khoản bị vô hiệu hoá");
+    }
+  }
+
+
 }
