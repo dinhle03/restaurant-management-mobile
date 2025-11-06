@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:signalr_core/signalr_core.dart';
+
 import '../config/config_url.dart';
 
 class OrderService {
@@ -238,6 +239,45 @@ class OrderService {
     } catch (e) {
       debugPrint("🚨 [OrderService] Lỗi khi gọi RequestPayment: $e");
       return {"isSuccess": false, "message": "Không thể kết nối đến máy chủ."};
+    }
+  }
+
+  // 🟢 Lấy danh sách đơn hàng đã thanh toán của người dùng
+  Future<List<Map<String, dynamic>>> getOrderHistoryHasPayment() async {
+    try {
+      final token = await _getToken();
+
+      if (token == null) {
+        debugPrint("⚠️ [getOrderHistoryHasPayment] Không tìm thấy token");
+        return [];
+      }
+
+      final url = Uri.parse('${Config_URL.baseApiUrl}/OrderApi/GetOrderHasPayment');
+      debugPrint("🌐 [getOrderHistoryHasPayment] Gọi API: $url");
+      debugPrint("🔑 [getOrderHistoryHasPayment] Token: $token");
+
+      final response = await http.get(
+        url,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+      debugPrint("📦 [getOrderHistoryHasPayment] Status Code: ${response.statusCode}");
+      debugPrint("🧾 [getOrderHistoryHasPayment] Body: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        debugPrint("✅ [getOrderHistoryHasPayment] Nhận ${data.length} đơn hàng đã thanh toán.");
+        return data.map((e) => e as Map<String, dynamic>).toList();
+      } else {
+        debugPrint("❌ [getOrderHistoryHasPayment] Lỗi: ${response.statusCode}");
+        return [];
+      }
+    } catch (e) {
+      debugPrint("🚨 [getOrderHistoryHasPayment] Exception: $e");
+      return [];
     }
   }
 }

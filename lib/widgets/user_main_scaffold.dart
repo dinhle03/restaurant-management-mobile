@@ -25,7 +25,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     HomeRestaurantScreen(),
     DiscountScreen(),
     ScanQRScreen(),
-    HistoryOrderScreen(),
+    OrderHistoryScreen(),
     AccountScreen(),
   ];
 
@@ -34,7 +34,7 @@ class _UserMainScaffoldState extends State<UserMainScaffold> {
     "Trang chủ",
     "Ưu đãi của tôi",
     "Quét mã QR",
-    "Lịch sử đặt bàn",
+    "Lịch sử đơn hàng",
     "Thông tin cá nhân",
   ];
 

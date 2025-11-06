@@ -9,15 +9,12 @@ import 'package:restaurantmanager/screen/menu/menu_list_screen.dart';
 import 'package:restaurantmanager/screen/inventory/inventory_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_list_screen.dart';
 import 'package:restaurantmanager/screen/discount/discount_assign_screen.dart';
-
-// 🧩 Quản lý khách hàng & Hạng khách hàng
+import 'package:restaurantmanager/screen/table/table_list_screen.dart';
 import 'package:restaurantmanager/screen/customer/customer_list_screen.dart';
 import 'package:restaurantmanager/screen/customer_rank/customer_rank_list_screen.dart';
 
-// 🧠 Thêm mới: Trang theo dõi đơn hàng real-time (bếp)
-import 'package:restaurantmanager/screen/order/order_received_screen.dart';
 
-import '../payment/confirm_order_pay_bycash.dart';
+
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -35,18 +32,6 @@ class AdminHomeScreen extends StatelessWidget {
     final Color mainColor = Colors.orange;
 
     final List<Map<String, dynamic>> adminItems = [
-      {
-        'title': 'Xác nhận thanh toán tiền mặt',
-        'icon': Icons.attach_money_outlined,
-        'desc': 'Xác nhận các đơn hàng trả tiền mặt',
-        'route': const ConfirmOrderPayByCash(),
-      },
-      {
-        'title': 'Theo dõi đơn hàng',
-        'icon': Icons.notifications_active_outlined,
-        'desc': 'Nhận đơn mới từ khách hàng',
-        'route': const OrderReceivedScreen(),
-      },
       {
         'title': 'Quản lý khách hàng',
         'icon': Icons.people_outline,
@@ -82,6 +67,13 @@ class AdminHomeScreen extends StatelessWidget {
         'icon': Icons.restaurant_menu,
         'desc': 'Thêm, chỉnh sửa món ăn, giá, loại món',
         'route': const MenuListScreen(),
+      },
+      // 🪑 Thêm mới: Quản lý bàn
+      {
+        'title': 'Quản lý bàn',
+        'icon': Icons.table_restaurant,
+        'desc': 'Tạo, cập nhật, xoá và quản lý bàn trong nhà hàng',
+        'route': const TableListScreen(),
       },
       {
         'title': 'Quản lý kho',
@@ -183,8 +175,7 @@ class AdminHomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                trailing:
-                const Icon(Icons.arrow_forward_ios, color: Colors.grey),
+                trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey),
               ),
             ),
           );
