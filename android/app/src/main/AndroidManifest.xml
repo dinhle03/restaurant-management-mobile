@@ -10,7 +10,26 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <!-- (Android 12 trở xuống) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- ✅ Queries: gom lại 1 thẻ duy nhất -->
+    <queries>
+        <!-- MoMo app thật -->
+        <package android:name="com.mservice.momotransfer" />
+        <!-- MoMo test (UAT) -->
+        <package android:name="vn.momo.platform.test" />
+        <!-- Cho phép mở Chrome hoặc trình duyệt khác -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- Các queries mặc định của Flutter -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
 
     <application
         android:label="restaurantmanager"
@@ -37,6 +56,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+
+            <!-- ✅ Deep link: MoMo redirect về app -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- Scheme/Host/Path bạn khai trong ReturnUrl -->
+                <data
+                    android:scheme="hutechrestaurant"
+                    android:host="momo"
+                    android:path="/payment" />
+            </intent-filter>
         </activity>
 
         <!-- Giữ nguyên meta-data Flutter -->
@@ -44,13 +75,5 @@
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
-
-    <!-- Các queries mặc định của Flutter -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
-        </intent>
-    </queries>
 
 </manifest>

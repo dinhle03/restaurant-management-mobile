@@ -42,6 +42,7 @@ dependencies:
   dropdown_search: ^6.0.1
   url_launcher: ^6.3.0
   local_auth: ^2.3.0
+  webview_flutter: ^4.7.0
   flutter_localizations:
     sdk: flutter
   fl_chart: ^0.68.0
@@ -52,6 +53,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   qr_code_dart_scan: ^0.11.5
   signalr_core: ^1.1.2
+  app_links: ^3.4.1
 
 dev_dependencies:
   flutter_test:

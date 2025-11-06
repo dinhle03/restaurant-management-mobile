@@ -62,26 +62,25 @@ class PaymentService {
     }
   }
 
-  /// 🔹 Tạo URL thanh toán VNPay
-  Future<String?> createVnPayPayment({
+  /// 🔹 Tạo URL thanh toán MoMo
+  Future<String?> createMomoPayment({
     required int orderId,
-    required String name,
+    required String fullName,
     required double amount,
   }) async {
     try {
       final token = await _getToken();
       if (token == null) throw Exception("Không tìm thấy token");
 
-      final url = Uri.parse('${Config_URL.baseApiUrl}/PaymentApi/CreatePaymentVnPay');
+      final url = Uri.parse('${Config_URL.baseApiUrl}/PaymentApi/CreatePaymentMomo');
       final body = jsonEncode({
+        "fullName": fullName,
         "orderId": orderId.toString(),
-        "name": name,
-        "description": "Thanh toán đơn hàng #$orderId từ HutechRestaurant",
+        "orderInfomation": "Thanh toán đơn hàng #$orderId từ HutechRestaurant",
         "amount": amount,
-        "createdDate": DateTime.now().toIso8601String(),
       });
 
-      debugPrint("📤 [VNPay] Gửi yêu cầu tạo URL: $url");
+      debugPrint("📤 [MoMo] Gửi yêu cầu tạo URL: $url");
       debugPrint("📦 Body: $body");
 
       final response = await http.post(
@@ -93,34 +92,28 @@ class PaymentService {
         body: body,
       );
 
-      debugPrint("📥 [VNPay] Phản hồi: ${response.statusCode} - ${response.body}");
+      debugPrint("📥 [MoMo] Phản hồi: ${response.statusCode} - ${response.body}");
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         String? paymentUrl;
 
-        // ✅ Nếu backend trả { "url": "string" }
         if (data["url"] is String) {
           paymentUrl = data["url"];
-        }
-        // ✅ Nếu backend trả { "url": { "result": "string" } }
-        else if (data["url"] is Map && data["url"]["result"] != null) {
+        } else if (data["url"] is Map && data["url"]["result"] != null) {
           paymentUrl = data["url"]["result"];
-        }
-        // ✅ Nếu backend trả { "result": "string" }
-        else if (data["result"] is String) {
+        } else if (data["result"] is String) {
           paymentUrl = data["result"];
         }
 
-        debugPrint("✅ [VNPay] Order #$orderId (${amount.toStringAsFixed(0)}đ) -> URL: $paymentUrl");
+        debugPrint("✅ [MoMo] Order #$orderId (${amount.toStringAsFixed(0)}đ) -> URL: $paymentUrl");
         return paymentUrl;
-      }
-      else {
-        debugPrint("❌ [VNPay] Lỗi tạo URL, mã trạng thái: ${response.statusCode}");
+      } else {
+        debugPrint("❌ [MoMo] Lỗi tạo URL, mã trạng thái: ${response.statusCode}");
         return null;
       }
     } catch (e) {
-      debugPrint("🚨 [VNPay] Lỗi createVnPayPayment: $e");
+      debugPrint("🚨 [MoMo] Lỗi createMomoPayment: $e");
       return null;
     }
   }
