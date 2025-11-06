@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../config/config_url.dart';
 import '../../services/order_service.dart';
 import '../../services/discount_service.dart';
 import '../../services/payment_service.dart';
-import 'customer_pay_byVnPay.dart';
+import 'customer_pay_byMomo.dart';
 import 'customer_pay_bycash.dart';
 
 class ConfirmPayment extends StatefulWidget {
@@ -208,34 +209,43 @@ class _ConfirmPaymentState extends State<ConfirmPayment> {
     //     );
     //   }
     // }
-    } else if (_selectedPaymentMethod == "Chuyển khoản VNPay") {
-      final url = await _paymentService.createVnPayPayment(
+    } else if (_selectedPaymentMethod == "Chuyển khoản MoMo") {
+      final url = await _paymentService.createMomoPayment(
         orderId: orderId,
-        name: _order!['customerName'],
+        fullName: _order!['customerName'],
         amount: totalPay.toDouble(),
       );
 
       if (url != null) {
-        debugPrint("✅ [VNPay] URL tạo thành công (chưa chuyển hướng): $url");
+        debugPrint("✅ [MoMo] URL tạo thành công: $url");
 
-        // ✅ Tạm thời chỉ hiển thị thông báo thay vì chuyển trang
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              "Đã tạo link VNPay (chưa mở):\n$url",
-              style: const TextStyle(fontSize: 13),
-            ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 6),
+          const SnackBar(
+            content: Text("Đang mở trạng thái thanh toán MoMo..."),
+            backgroundColor: Colors.purple,
           ),
         );
+
+        await Future.delayed(const Duration(milliseconds: 500));
+        final callbackUrl = "${Config_URL.baseApiUrl}/PaymentApi/PaymentCallback";
+
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PaymentStatusScreen(
+                momoUrl: url,
+                callbackUrl: callbackUrl,
+              ),
+            ),
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Lỗi khi tạo URL thanh toán VNPay.")),
+          const SnackBar(content: Text("Lỗi khi tạo URL thanh toán MoMo.")),
         );
       }
     }
-
     setState(() => _isSubmitting = false);
   }
 
@@ -379,11 +389,10 @@ class _ConfirmPaymentState extends State<ConfirmPayment> {
                 activeColor: Colors.orange,
               ),
               RadioListTile<String>(
-                title: const Text("Chuyển khoản VNPay"),
-                value: "Chuyển khoản VNPay",
+                title: const Text("Chuyển khoản MoMo"),
+                value: "Chuyển khoản MoMo",
                 groupValue: _selectedPaymentMethod,
-                onChanged: (value) =>
-                    setState(() => _selectedPaymentMethod = value!),
+                onChanged: (value) => setState(() => _selectedPaymentMethod = value!),
                 activeColor: Colors.orange,
               ),
             ],

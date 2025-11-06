@@ -26,8 +26,11 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
     _fetchOrders();
   }
 
+
   /// 🟢 Lắng nghe socket thay đổi trạng thái đơn
   Future<void> _initSocket() async {
+    debugPrint("🚀 [Socket] Bắt đầu kết nối SignalR...");
+
     _orderService.onOrderStatusChanged = (data) {
       final orderId = data['OrderId'];
       final newStatus = data['NewStatus'];
@@ -40,8 +43,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
     };
 
     await _orderService.connect();
+    debugPrint("✅ [Socket] Đã kết nối đến Hub thành công (User)");
     setState(() => _isConnected = true);
   }
+
 
   /// 🔹 Gọi API lấy danh sách đơn hàng
   Future<void> _fetchOrders() async {
