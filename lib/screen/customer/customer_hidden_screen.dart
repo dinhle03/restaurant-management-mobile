@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/customer.dart';
 import '../../services/customer_service.dart';
 
@@ -12,57 +11,52 @@ class CustomerHiddenScreen extends StatefulWidget {
 
 class _CustomerHiddenScreenState extends State<CustomerHiddenScreen> {
   final CustomerService _customerService = CustomerService();
-  List<CustomerDTO> _hiddenCustomers = [];
+  List<CustomerDTO> _lockedCustomers = [];
   bool _isLoading = false;
-  Set<String> _hiddenCustomerIds = {};
 
   final Color primaryColor = Colors.orange;
 
   @override
   void initState() {
     super.initState();
-    _loadHiddenCustomers();
-    _fetchHiddenCustomers();
+    _fetchLockedCustomers();
   }
 
-  Future<void> _loadHiddenCustomers() async {
-    final prefs = await SharedPreferences.getInstance();
-    final hiddenList = prefs.getStringList('hidden_customers') ?? [];
-    setState(() => _hiddenCustomerIds = hiddenList.toSet());
-  }
 
-  Future<void> _saveHiddenCustomers() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('hidden_customers', _hiddenCustomerIds.toList());
-  }
-
-  Future<void> _fetchHiddenCustomers() async {
+  Future<void> _fetchLockedCustomers() async { // Đổi tên phương thức
     setState(() => _isLoading = true);
     try {
-      final allCustomers = await _customerService.getAllCustomers();
-      final hiddenCustomers = allCustomers
-          .where((c) => _hiddenCustomerIds.contains(c.customerId))
-          .toList();
-      setState(() => _hiddenCustomers = hiddenCustomers);
+      final lockedCustomers = await _customerService.getLockedCustomers(); // Gọi API mới
+      setState(() => _lockedCustomers = lockedCustomers);
     } catch (e) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Lỗi tải dữ liệu: $e')));
+          .showSnackBar(SnackBar(content: Text('Lỗi tải danh sách khách hàng bị vô hiệu hoá: $e')));
     } finally {
       setState(() => _isLoading = false);
     }
   }
 
   Future<void> _unhideCustomer(String customerId) async {
-    setState(() {
-      _hiddenCustomerIds.remove(customerId);
-      _hiddenCustomers.removeWhere((c) => c.customerId == customerId);
-    });
-    await _saveHiddenCustomers();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("✅ Khách hàng đã được khôi phục")),
-    );
-    Navigator.pop(context, true);
+    try {
+      final success = await _customerService.unlockUser(customerId);
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("✅ Khách hàng đã được khôi phục.")),
+        );
+        await _fetchLockedCustomers(); // Tải lại danh sách khách hàng bị khóa sau khi mở khóa
+        Navigator.pop(context, true); // Quay lại màn hình trước và báo hiệu cần làm mới
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("❌ Không thể khôi phục khách hàng.")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Lỗi: $e")),
+      );
+    }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +95,7 @@ class _CustomerHiddenScreenState extends State<CustomerHiddenScreen> {
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                    : _hiddenCustomers.isEmpty
+                    : _lockedCustomers.isEmpty // Sử dụng _lockedCustomers
                     ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -116,9 +110,9 @@ class _CustomerHiddenScreenState extends State<CustomerHiddenScreen> {
                 )
                     : ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: _hiddenCustomers.length,
+                  itemCount: _lockedCustomers.length, // Sử dụng _lockedCustomers
                   itemBuilder: (context, index) {
-                    final customer = _hiddenCustomers[index];
+                    final customer = _lockedCustomers[index]; // Sử dụng _lockedCustomers
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       margin: const EdgeInsets.symmetric(vertical: 8),
