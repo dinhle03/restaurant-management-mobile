@@ -75,20 +75,20 @@ class CustomerDTO {
     // Ngược lại, ghép domain vào
     return "$baseUrl${urlImage!}";
   }
-  // String get fullImageUrl {
-  //   final baseUrl = Config_URL.baseUrl;
-  //
-  //   if (urlImage == null ||
-  //       urlImage!.isEmpty ||
-  //       urlImage!.contains('GuestUser')) {
-  //     // fallback ảnh mặc định (GuestUser)
-  //     return "$baseUrl/Images/GuestUser/GuestUser.jpg";
-  //   }
-  //
-  //   if (urlImage!.startsWith('http')) return urlImage!;
-  //   return urlImage!.startsWith('/')
-  //       ? "$baseUrl${urlImage!}"
-  //       : "$baseUrl/${urlImage!}";
-  // }
+// String get fullImageUrl {
+//   final baseUrl = Config_URL.baseUrl;
+//
+//   if (urlImage == null ||
+//       urlImage!.isEmpty ||
+//       urlImage!.contains('GuestUser')) {
+//     // fallback ảnh mặc định (GuestUser)
+//     return "$baseUrl/Images/GuestUser/GuestUser.jpg";
+//   }
+//
+//   if (urlImage!.startsWith('http')) return urlImage!;
+//   return urlImage!.startsWith('/')
+//       ? "$baseUrl${urlImage!}"
+//       : "$baseUrl/${urlImage!}";
+// }
 
 }

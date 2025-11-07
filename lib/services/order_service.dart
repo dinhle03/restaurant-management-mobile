@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:signalr_core/signalr_core.dart';
+
 import '../config/config_url.dart';
 
 class OrderService {
@@ -149,7 +150,6 @@ class OrderService {
     }
 
     final hubUrl = '${Config_URL.baseUrl}/orderHub?token=$token';
-    debugPrint('🌐 [SignalR] URL kết nối tới Hub: $hubUrl');
 
     _hubConnection = HubConnectionBuilder()
         .withUrl(
@@ -181,9 +181,15 @@ class OrderService {
     _hubConnection.on('OrderStatusChanged', (arguments) {
       if (arguments != null && arguments.isNotEmpty) {
         final statusData = Map<String, dynamic>.from(arguments[0]);
-        debugPrint(
-            '🔔 [SignalR] Đơn hàng #${statusData['OrderId']} cập nhật trạng thái → ${statusData['NewStatus']}');
-        if (onOrderStatusChanged != null) onOrderStatusChanged!(statusData);
+        final orderId = statusData['orderId'] ?? statusData['OrderId'];
+        final newStatus = statusData['newStatus'] ?? statusData['NewStatus'];
+        debugPrint('🔔 [SignalR] Đơn hàng #$orderId cập nhật trạng thái → $newStatus');
+        if (onOrderStatusChanged != null) {
+          onOrderStatusChanged!({
+            'OrderId': orderId,
+            'NewStatus': newStatus,
+          });
+        }
       } else {
         debugPrint('⚠️ [SignalR] Nhận event OrderStatusChanged nhưng không có dữ liệu');
       }

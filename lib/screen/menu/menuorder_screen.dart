@@ -258,24 +258,25 @@ class _MenuOrderScreenState extends State<MenuOrderScreen> with RouteAware {
                             CrossAxisAlignment.start,
                             children: [
                               ClipRRect(
-                                borderRadius:
-                                BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(10),
                                 child: Image.network(
                                   imageUrl,
-                                  width: 100,
-                                  height: 170,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      Container(
-                                        width: 100,
-                                        height: 130,
-                                        color: Colors.grey[300],
-                                        child: const Icon(
-                                            Icons.fastfood,
-                                            size: 50),
-                                      ),
+                                  width: 120, // ✅ ép chiều rộng cố định
+                                  height: 120, // ✅ ép chiều cao cố định
+                                  fit: BoxFit.cover, // ✅ đảm bảo ảnh không méo, cắt vừa khung
+                                  errorBuilder: (_, __, ___) => Container(
+                                    width: 120,
+                                    height: 120,
+                                    color: Colors.grey[300],
+                                    child: const Icon(
+                                      Icons.fastfood,
+                                      size: 50,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
                                 ),
                               ),
+
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
