@@ -73,7 +73,9 @@ class _ConfirmOrderPayByCashState extends State<ConfirmOrderPayByCash> {
       );
 
       // Tải lại danh sách
-      if (result['isSuccess'] == true) _fetchOrders();
+      if (result['isSuccess'] == true) {
+        await _fetchOrders();
+      }
     }
   }
 

@@ -4,7 +4,9 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import '../../widgets/user_main_scaffold.dart';
 import '../payment/user_confirmpayment.dart';
+
 
 class PaymentStatusScreen extends StatefulWidget {
   final String momoUrl;
@@ -39,9 +41,8 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
     super.dispose();
   }
 
-  /// 🟣 Lắng nghe deep link MoMo trả về (dành cho app_links)
+  /// 🟣 Lắng nghe deep link MoMo trả về
   Future<void> _initDeepLinkHandling() async {
-    // 🔹 1. Lắng nghe liên kết đến khi app đang chạy
     _sub = _appLinks.uriLinkStream.listen((Uri? uri) {
       if (uri == null) return;
       debugPrint("✅ [Flutter] Nhận dữ liệu từ MoMo: $uri");
@@ -62,7 +63,6 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
       debugPrint("❌ [Flutter] Lỗi khi lắng nghe deep link: $err");
     });
 
-    // 🔹 2. Kiểm tra nếu app được mở lại bằng deep link
     try {
       final initialUri = await _appLinks.getInitialAppLink();
       if (initialUri != null) {
@@ -139,6 +139,15 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
     );
   }
 
+  /// 🏠 Về trang chủ
+  void _goHome() {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const UserMainScaffold()),
+          (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -173,9 +182,14 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
               Text(
                 status,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-              const SizedBox(height: 25),
+              const SizedBox(height: 30),
+
+              // 🔹 Nút mở lại MoMo
               ElevatedButton.icon(
                 onPressed: _openMomoUrl,
                 style: ElevatedButton.styleFrom(
@@ -188,6 +202,25 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 icon: const Icon(Icons.qr_code, color: Colors.white),
                 label: const Text(
                   "Mở lại MoMo",
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              // 🏠 Nút về trang chủ
+              ElevatedButton.icon(
+                onPressed: _goHome,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.home, color: Colors.white),
+                label: const Text(
+                  "Về trang chủ",
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ),

@@ -8,6 +8,7 @@ import '../config/config_url.dart';
 
 class OrderService {
   late HubConnection _hubConnection;
+  HubConnection get hubConnection => _hubConnection;
 
   // ✅ Callback cho các socket event
   Function(Map<String, dynamic>)? onNewOrder; // Nhận đơn mới (Admin/Staff)
@@ -141,6 +142,7 @@ class OrderService {
 
 
   // 🔗 Kết nối tới SignalR Hub (dùng chung cho Admin, Staff, User)
+  Function(Map<String, dynamic>)? onPaymentByCashResult;
   Future<void> connect() async {
     final token = await _getToken();
 
@@ -192,6 +194,20 @@ class OrderService {
         }
       } else {
         debugPrint('⚠️ [SignalR] Nhận event OrderStatusChanged nhưng không có dữ liệu');
+      }
+    });
+
+    // 🔔 Nhận thông báo thanh toán tiền mặt (User)
+    _hubConnection.on('PaymentByCashResult', (arguments) {
+      if (arguments != null && arguments.isNotEmpty) {
+        final data = Map<String, dynamic>.from(arguments[0]);
+        debugPrint('💰 [SignalR] Nhận PaymentByCashResult: $data');
+
+        if (onPaymentByCashResult != null) {
+          onPaymentByCashResult!(data); // ✅ Gọi callback về UI
+        }
+      } else {
+        debugPrint('⚠️ [SignalR] Nhận event PaymentByCashResult nhưng không có dữ liệu');
       }
     });
 
