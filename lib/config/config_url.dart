@@ -6,7 +6,7 @@ class Config_URL {
     if (url == null) {
       print("BASE_URL is not set in the .env file. Using default URL.");
       //return "https://10.0.2.2:7132/api";
-     return "https://largeashbag69.conveyor.cloud/api";
+     return "https://10.0.2.2:7132/api";
     }
     return url;
   }
@@ -15,7 +15,7 @@ class Config_URL {
     if (url == null) {
       print("BASE_URL is not set in the .env file. Using default URL.");
       //return "https://10.0.2.2:7132";
-      return "https://largeashbag69.conveyor.cloud/";
+      return "https://10.0.2.2:7132";
     }
     return url;
   }

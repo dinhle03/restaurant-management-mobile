@@ -67,17 +67,23 @@ class PaymentService {
     required int orderId,
     required String fullName,
     required double amount,
+    // Bạn có thể truyền returnUrl vào đây nếu muốn linh động,
+    // hoặc hardcode cứng bên dưới nếu chỉ có 1 app.
+    String returnUrl = "hutechrestaurant://momo/payment",
   }) async {
     try {
       final token = await _getToken();
       if (token == null) throw Exception("Không tìm thấy token");
 
       final url = Uri.parse('${Config_URL.baseApiUrl}/PaymentApi/CreatePaymentMomo');
+
+      // CẬP NHẬT BODY TẠI ĐÂY
       final body = jsonEncode({
         "fullName": fullName,
         "orderId": orderId.toString(),
         "orderInfomation": "Thanh toán đơn hàng #$orderId từ HutechRestaurant",
         "amount": amount,
+        "returnUrl": returnUrl, // <--- Đã thêm trường returnUrl
       });
 
       debugPrint("📤 [MoMo] Gửi yêu cầu tạo URL: $url");
@@ -98,6 +104,7 @@ class PaymentService {
         final data = jsonDecode(response.body);
         String? paymentUrl;
 
+        // Logic lấy link thanh toán (giữ nguyên như cũ)
         if (data["url"] is String) {
           paymentUrl = data["url"];
         } else if (data["url"] is Map && data["url"]["result"] != null) {
