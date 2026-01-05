@@ -6,7 +6,7 @@ class Config_URL {
     if (url == null) {
       print("BASE_URL is not set in the .env file. Using default URL.");
       //return "https://10.0.2.2:7132/api";
-      return "https://foundbrassleaf63.conveyor.cloud/api";
+     return "https://longtanbox88.conveyor.cloud/api";
     }
     return url;
   }
@@ -14,8 +14,8 @@ class Config_URL {
     final url = dotenv.env['BASE_URL_IMAGE'];
     if (url == null) {
       print("BASE_URL is not set in the .env file. Using default URL.");
-     // return "https://10.0.2.2:7132";
-      return "https://foundbrassleaf63.conveyor.cloud";
+      //return "https://10.0.2.2:7132";
+      return "https://longtanbox88.conveyor.cloud/";
     }
     return url;
   }

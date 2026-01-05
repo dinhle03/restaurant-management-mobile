@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_code_dart_scan/qr_code_dart_scan.dart';
-import '../../services/qr_scan_service.dart';
+
 import '../../services/cart_service.dart';
+import '../../services/qr_scan_service.dart';
 import '../menu/menuorder_screen.dart';
 
 class ScanQRScreen extends StatefulWidget {
@@ -15,6 +16,7 @@ class ScanQRScreen extends StatefulWidget {
 class _ScanQRScreenState extends State<ScanQRScreen> with WidgetsBindingObserver {
   bool _isScanning = true;
   final QRCodeDartScanController _controller = QRCodeDartScanController();
+  final QrScanService _qrScanService = QrScanService();
 
   // ✅ Khởi tạo CartService để dùng sau khi quét QR
   final CartService _cartService = CartService();
@@ -24,49 +26,44 @@ class _ScanQRScreenState extends State<ScanQRScreen> with WidgetsBindingObserver
     setState(() => _isScanning = false);
 
     try {
-      final result = await QrScanService.validateQr(qrUrl);
+      // 🔴 1. Validate QR + lưu table_id
+      await _qrScanService.validTableTokenFromQr(qrUrl);
 
-      if (result.isValid) {
-        // ✅ Thông báo xác thực bàn thành công
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("✅ Xác thực thành công!"),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
-        );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("✅ Xác thực bàn thành công!"),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
 
-        // 🧾 Tạo giỏ hàng mới (đã dùng instance thay vì static)
-        await _cartService.createCart();
+      // 🔴 2. Tạo giỏ hàng
+      await _cartService.createCart();
 
-        // ⏳ Hiển thị thông báo chuẩn bị chuyển hướng
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("⏳ Đang chuyển hướng đến trang đặt món..."),
-            backgroundColor: Colors.orangeAccent,
-            duration: Duration(seconds: 2),
-          ),
-        );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("⏳ Đang chuyển hướng đến trang đặt món..."),
+          backgroundColor: Colors.orangeAccent,
+          duration: Duration(seconds: 2),
+        ),
+      );
 
-        // Dừng camera scan
-        await _controller.stopScan();
+      // 🔴 3. Dừng camera
+      await _controller.stopScan();
 
-        // Chờ 2 giây để người dùng đọc thông báo rồi chuyển trang
-        await Future.delayed(const Duration(seconds: 2));
+      // 🔴 4. Delay UX
+      await Future.delayed(const Duration(seconds: 2));
 
-        // ⏩ Điều hướng đến MenuOrderScreen
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const MenuOrderScreen()),
-        );
-      } else {
-        _showError(result.message);
-      }
+      // 🔴 5. Điều hướng
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MenuOrderScreen()),
+      );
     } catch (e) {
-      _showError("Lỗi khi xác thực: $e");
+      _showError(e.toString());
     } finally {
       if (mounted) setState(() => _isScanning = true);
     }
